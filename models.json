@@ -139,6 +139,14 @@
       "throttle_s": 15,
       "why": "The phone sends the houses it marked for sale and reads back their listings whenever the For sale page opens, so the door has to be answering. Loopback only, fronted by tailscale serve on 8665. Owned by the doorbook project (scripts/listings/serve.py).",
       "writes": "~/.helm/doorbook/watchlist.json, and ~/.helm/logs/com.helm.doorbook-sync.out and .err"
+    },
+    "doorbook-test": {
+      "project": "doorbook",
+      "does": "Answers Doorbook Test, the second phone app for trying big changes: hands it a copy of the real log and keeps what it sends in its own folder.",
+      "command": ["runner/services/doorbook-test.sh"],
+      "throttle_s": 15,
+      "why": "Doorbook Test pulls its copy of the log and sends its backups, trail and test runs whenever it opens, so its door has to be answering too. A separate process from doorbook-sync, so nothing Test sends can reach the real folder, the calendar or the debrief. Loopback only, fronted by tailscale serve on 8667. Owned by the doorbook project (scripts/listings/testservice.py).",
+      "writes": "~/.helm/doorbook-test/, and ~/.helm/logs/com.helm.doorbook-test.out and .err"
     }
   },
   "on_alert": {

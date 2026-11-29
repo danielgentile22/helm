@@ -198,10 +198,12 @@ class BackgroundTabTest(TabTest):
         self.assertTrue(never["does"])
 
         self.assertEqual([(s["name"], s["listed"], s["last_exit"]) for s in body["services"]],
-                         [("caffeinate", False, 0), ("dashboard", True, -15), ("doorbook-sync", True, None)])
+                         [("caffeinate", False, 0), ("dashboard", True, -15), ("doorbook-sync", True, None),
+                          ("doorbook-test", True, None)])
         self.assertEqual([(s["project"], s["command"], s["pid"]) for s in body["services"]],
                          [(None, None, 901), ("helm", "dashboard/serve.py --no-open", 900),
-                          ("doorbook", "runner/services/doorbook-sync.sh", None)])
+                          ("doorbook", "runner/services/doorbook-sync.sh", None),
+                          ("doorbook", "runner/services/doorbook-test.sh", None)])
 
     def test_the_log_tail_is_the_last_forty_lines_of_the_newer_log(self) -> None:
         now = time.time()

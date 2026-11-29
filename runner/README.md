@@ -56,12 +56,13 @@ runner/
 | `doorbook-debrief` | daily 21:00 | sonnet, medium | Runs the doorbook project's `scripts/debrief/debrief.py`: one headless Claude call with no tools over the latest finished work day's log, writing the debrief the phone's Review tab shows to `~/.helm/doorbook/debrief.json`. A day off writes nothing, and a day already debriefed is skipped without a call. ADR 0040 |
 
 A routine is a script on a timer. A service is a process launchd keeps alive, and
-there are two:
+there are three:
 
 | Service | Runs | Does |
 |---|---|---|
 | `dashboard` | at login, restarted if it exits | `dashboard/serve.py --no-open`, so `http://127.0.0.1:8642/` is answering without anyone starting it |
 | `doorbook-sync` | at login, restarted if it exits | the doorbook project's `scripts/listings/serve.py` on loopback 8664, fronted by `tailscale serve` on 8665: the phone sends its for-sale houses and reads back their listings. ADR 0040 |
+| `doorbook-test` | at login, restarted if it exits | the doorbook project's `scripts/listings/testservice.py` on loopback 8666, fronted by `tailscale serve` on 8667: Doorbook Test, the second phone app, pulls a copy of the real log and keeps what it sends in `~/.helm/doorbook-test/`, never the real folder. ADR 0040 |
 
 One launchd job per entry under `routines` and `services` in `models.json`, labelled
 `com.helm.<name>`. `daily HH:MM` becomes a `StartCalendarInterval`, `every Nm` becomes
