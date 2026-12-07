@@ -41,6 +41,7 @@ nothing more.
 | GET | `/api/push/key` | `{"key"}`, the VAPID public key the browser subscribes with |
 | POST | `/api/push/subscribe` | the browser's `PushSubscription.toJSON()`. 200 with `{"changed"}`; the same endpoint twice keeps one row |
 | POST | `/api/push/unsubscribe` | `{endpoint}`. 200 with `{"changed"}` |
+| GET | `/api/pulse` | whether every routine and service is healthy, for a widget. **token**: the pulse token or the app token (`docs/pulse.md`) |
 | POST | `/api/push/test` | **loopback only**. Sends "Test notification from helm" to every subscription and answers `{"sent", "removed", "failed"}` |
 | GET | `/*` | `dist/`, with `index.html` for any path without a dot. **open**, so a phone with no session can load the page |
 | POST | `/auth/register/options`, `/auth/register/verify` | the passkey enrollment ceremony, gated by the one shot token from `serve.py --enroll` |
@@ -53,8 +54,16 @@ push's count, and opens the app at the alert's tab when the notification is tapp
 nothing.
 
 Errors are one shape everywhere: `{"error": {"code", "detail"}}`. The routes of the
-retired interface are in git history. Every `/api` row reaches `tailnet`: free on
-loopback, behind the passkey over the tailnet (ADR 0016, ADR 0038).
+retired interface are in git history. Every `/api` row is free on loopback. Over the
+tailnet each has one of three reaches (ADR 0016, ADR 0038, ADR 0044, ADR 0045):
+
+| Reach | Over the tailnet it takes | Rows |
+|---|---|---|
+| `app` | a passkey session, or `Authorization: Bearer` with the app token | every row above that the four tabs and the desk use |
+| `tailnet` | a passkey session only | `/api/push/key`, `/api/push/subscribe`, `/api/push/unsubscribe`, which exist for the web page's service worker |
+| `token` | `Authorization: Bearer` with the pulse token or the app token, no session | `/api/pulse` |
+
+`/api/push/test` is loopback only, and the page and `/auth/*` are open.
 
 ### The writes
 
@@ -328,8 +337,8 @@ Every socket binds to loopback. On the Mac, `http://127.0.0.1:8642/` is the dash
 and nothing is asked. With a tailnet name configured the same process opens a second
 loopback listener on `HELM_TAILNET_LOCAL_PORT`, and that listener is the tailnet door:
 `tailscale serve` proxies to it, and every `/api` request through it needs a session a
-passkey assertion minted (ADR 0016, ADR 0025). The door is a fact of the socket, never
-of a header a client chose.
+passkey assertion minted (ADR 0016, ADR 0025), or a bearer token on the rows that take one
+(above). The door is a fact of the socket, never of a header a client chose.
 
 ```sh
 # .env
@@ -343,6 +352,31 @@ launchctl kickstart -k gui/$(id -u)/com.helm.dashboard
 
 The page signs in with the passkey when a read or a write answers 401; enrolling still runs from
 `serve.py --enroll`. Passkeys and sessions live under `~/.helm/dashboard-auth/`.
+
+### The Helm app's token
+
+The native Helm app cannot use the passkey door, so it sends a device token on every
+request instead (ADR 0045):
+
+```sh
+python3 dashboard/serve.py --app-token            # make it on first ask, copy the setup text
+python3 dashboard/serve.py --app-token --rotate   # replace it; the old one is refused at once
+```
+
+The token is 32 random bytes, base64url (43 characters), in `~/.helm/app/token` (file
+0600, directory 0700). The command never prints it. It copies two lines to the clipboard
+with `pbcopy`, the tailnet origin (`https://<this-mac>.<tailnet>.ts.net:8643`, no trailing
+slash) and then the token, and prints the origin, the token's length and that the text is
+on the clipboard. Paste it into the app once. If `pbcopy` fails it exits nonzero; read the
+file directly in your own terminal then. The server reads the file per request, so a
+rotation needs no restart.
+
+The app sends `Authorization: Bearer <token>` on every `app` row and on `/api/pulse`. A
+missing or wrong token is `401` with `{"error": {"code": "unauthorized", "detail"}}`. The
+token opens no push row (401) and no loopback row (403). The app sends no `Origin`, which
+the cross-site check lets through; a write that does carry a foreign `Origin` is refused
+whatever credential it holds. `/auth/me` reports the passkey session only, so the app
+checks its token by reading `/api/health`.
 
 `authorize` is the first statement of dispatch. It checks the peer (127.0.0.1 or `::1`)
 and the Host header (a loopback name, or the tailnet name on the tailnet listener), so a
@@ -390,6 +424,7 @@ under `src/`, `index.html`, `public/`, `package.json` or `vite.config.ts` is new
 | `server/pulse.py`, `server/t3.py` | the desk's two feeds: usage every 2 seconds while someone is looking, and T3's threads through a read-only session |
 | `server/control.py` | run now, pause and resume a routine, convergent from any state between the two |
 | `server/auth.py`, `server/passkey.py` | the passkey rows, and WebAuthn verification (ES256 on P-256) in the standard library |
+| `server/bearer.py`, `server/app_token.py`, `server/helm_pulse.py` | a bearer token in a file under `~/.helm`, the Helm app's token, and Helm Pulse with its token |
 | `server/test_*.py` | `python3 -m unittest discover -s dashboard/server -p 'test_*.py'` |
 | `src/App.svelte`, `src/app.css` | the shell: header, the tab rail or tab bar, the colour tokens |
 | `src/lib/` | `api.ts` (the contract above as types, one `fetchJson`), `route.svelte.ts` (the URL is the state), `poll.svelte.ts` (each open tab refetches every 60 seconds and on focus), `auth.ts` (the sign in ceremony), `ideas.svelte.ts` (an idea list's writes, drawn before the server answers, with undo), `time.ts` |

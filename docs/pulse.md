@@ -3,7 +3,7 @@
 A Home Screen widget on the phone (built in the Pidgets app) that answers one question:
 did anything in helm break? Green when every routine and service is healthy, red with
 the failing one's name when not. Tapping it opens the dashboard. This file is the
-contract the widget is built against. The reasons are in ADR 0044.
+contract the widget is built against. The reasons are in ADR 0044 and ADR 0045.
 
 ## Request
 
@@ -17,8 +17,10 @@ Authorization: Bearer <token>
   The phone must be on the tailnet.
 - The path is `/api/pulse`, not `/pulse`: everything outside `/api/` and `/auth/` is
   the page's static files.
-- No passkey and no cookie. The bearer token is the only credential, and it opens this
-  one route and nothing else.
+- No passkey and no cookie. The bearer is the only credential, and this route takes either
+  of two tokens: the pulse token below, for the Pidgets widget, or the Helm app's token,
+  for the app's own widget extension, so the phone holds one secret (ADR 0045). The pulse
+  token opens this one route and nothing else.
 
 ## Getting the token
 
@@ -32,6 +34,10 @@ python3 dashboard/serve.py --pulse-token --rotate   # replace the token, then pr
 The first call makes the token: 32 random bytes, base64url, in `~/.helm/pulse/token`
 (mode 0600, never in this repo). Paste the URL and the token into Pidgets once. Rotating
 retires the old token at once, with no restart, and the widget then needs the new one.
+
+The Helm app's widget uses the app's own token instead, from `serve.py --app-token`
+(`dashboard/README.md`), and sends it the same way. Rotating one token leaves the other
+alone.
 
 ## Response
 

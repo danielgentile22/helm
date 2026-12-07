@@ -68,6 +68,8 @@ project manager over the vault: projects, ideas, background routines and devices
 - [0041](0041-a-failing-job-starts-a-fix-session.md) A failing job starts a fix session
 - [0042](0042-the-desk-reads-t3-through-a-read-only-mcp-session.md) The desk reads T3 through a read-only MCP session
 - [0043](0043-the-desk-reads-a-finished-run-for-background-work.md) The desk reads a finished run's last items for background work
+- [0044](0044-a-widget-reads-health-with-a-bearer-token.md) A widget reads health with a bearer token
+- [0045](0045-the-helm-app-holds-a-device-token.md) The Helm app holds a device token
 
 ## Numbering after the merge
 
