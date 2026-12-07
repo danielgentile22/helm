@@ -65,6 +65,15 @@
       "why": "Deterministic producers. Reading a note and reading git is not a judgment task; HELM measured 689 of 712 headless Claude runs reproducing a deterministic transform (HELM ADR 0008).",
       "writes": "~/.helm/status/agenda.json (open ideas, routine fires) and projects.json every run"
     },
+    "money": {
+      "project": "helm",
+      "does": "Fetches the owner's account balances and their week and month histories from Copilot Money, through headless Claude allowed only Copilot's two account tools, for the Money widget on the phone (GET /api/money).",
+      "model": "sonnet",
+      "effort": "low",
+      "schedule": "every 30m",
+      "why": "Copilot's MCP server admits only approved clients, and Claude is one, so the fetch has to be a Claude run even though nothing in it is a judgment: two tool calls per account. The cheapest setup the policy allows, Sonnet at low, and the numbers are copied from the tool results by code, never retyped by the model, so the reply stays a few dozen tokens. Runs 48 times a day, so cost compounds (docs/money.md, ADR 0046).",
+      "writes": "~/.helm/money/balances.json on success, ~/.helm/money/attempt.json and ~/.helm/status/money.json every run"
+    },
     "doorbook-listings": {
       "project": "doorbook",
       "does": "Rereads the online listing of every house Doorbook marked for sale and records whether it is still on the market or has sold.",
