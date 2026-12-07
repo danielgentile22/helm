@@ -89,12 +89,14 @@ def build() -> None:
         sys.exit("dashboard: npm is not on PATH and dashboard/dist is empty, so there is nothing to serve")
     if not (DASHBOARD / "node_modules").is_dir() and npm("install") != 0:
         sys.exit("dashboard: npm install failed")
-    print("building dashboard/dist ...", file=sys.stderr)
+    # `npm run build` runs the dashboard's fast checks first (scripts/check.sh) and refuses to
+    # build when one fails, so a broken change never replaces the dist/ being served.
+    print("checking and building dashboard/dist ...", file=sys.stderr)
     if npm("run", "build") != 0:
         if DIST.is_dir():
-            print("warning: the build failed, serving the dist/ that is already here", file=sys.stderr)
+            print("warning: the checks or the build failed, serving the dist/ that is already here", file=sys.stderr)
             return
-        sys.exit("dashboard: npm run build failed and dashboard/dist is empty")
+        sys.exit("dashboard: the checks or npm run build failed and dashboard/dist is empty")
     BUILT.parent.mkdir(parents=True, exist_ok=True)
     BUILT.touch()
 

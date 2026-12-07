@@ -41,6 +41,9 @@ if [ "$upload" = 1 ]; then
   [ "$(git rev-parse HEAD:ios)" = "$(git rev-parse origin/main:ios)" ] || { echo "error: ios/ at HEAD is not ios/ on origin/main; push first" >&2; exit 1; }
 fi
 
+# The iOS part of the one check (xcodegen, then the tests on a simulator) gates every archive.
+"$root/scripts/check.sh" --part ios || { echo "error: the iOS checks failed, nothing was archived" >&2; exit 1; }
+
 [ -f Local.xcconfig ] || { echo "error: $PWD/Local.xcconfig not found (copy Local.xcconfig.example)" >&2; exit 1; }
 xcconfig_value() { sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" Local.xcconfig | tr -d '\r' | sed 's/[[:space:]]*$//' | tail -n 1; }
 team=$(xcconfig_value DEVELOPMENT_TEAM)

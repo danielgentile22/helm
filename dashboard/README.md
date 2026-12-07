@@ -414,7 +414,8 @@ npm run check                            # svelte-check
 
 `dist/` is built on demand and never committed. `serve.py` rebuilds it when anything
 under `src/`, `index.html`, `public/`, `package.json` or `vite.config.ts` is newer than
-`dist/.built`.
+`dist/.built`. `npm run build` runs `scripts/check.sh --fast --part dashboard` first and
+builds nothing when a check fails, so `serve.py` keeps serving the last good `dist/`.
 
 ## Files
 

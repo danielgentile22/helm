@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "vite",
-    "build": "npm run check && vite build",
+    "build": "bash ../scripts/check.sh --fast --part dashboard && vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "icons": "node scripts/make-icons.mjs",

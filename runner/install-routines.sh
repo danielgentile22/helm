@@ -13,11 +13,27 @@
 # paused: this refreshes the parked plist and loads nothing.
 #
 # Pass --uninstall to unload and remove every job.
+#
+# Installing runs the engine's fast checks first (scripts/check.sh --fast --part
+# guard,engine) and installs nothing when one fails, so a broken routine never reaches
+# launchd. Uninstalling runs no checks.
 
 set -eu
 ENGINE="$(cd "$(dirname "$0")/.." && pwd)"
 AGENTS="$HOME/Library/LaunchAgents"
 UID_NUM="$(id -u)"
+
+if [ "${1:-}" != "--uninstall" ]; then
+	check_log="$(mktemp -t helm-install-check)"
+	if ! "$ENGINE/scripts/check.sh" --fast --part guard,engine >"$check_log" 2>&1; then
+		tail -40 "$check_log"
+		rm -f "$check_log"
+		echo "FAIL  the checks failed, so nothing was installed"
+		exit 1
+	fi
+	tail -1 "$check_log"
+	rm -f "$check_log"
+fi
 
 # One row per job: label, the program launchd runs, and a plain words description of when.
 PLAN="$(python3 "$ENGINE/runner/launchd.py" --list)"
