@@ -106,7 +106,9 @@ App Store"` (a leading dot is taken after `HELM_BUNDLE_PREFIX`), then add it to 
 
 Before the first upload, make the App Store Connect app record for `<prefix>.helm` by hand
 (the API cannot create one), put its id in `ASC_APP_ID`, and make the TestFlight internal
-group named in `TESTFLIGHT_GROUP`.
+group named in `TESTFLIGHT_GROUP`. Add its tester with `POST /v1/betaTesters` (email plus
+the group in `betaGroups`): linking an existing tester to a new app's group with
+`POST /v1/betaGroups/<id>/relationships/betaTesters` is refused with a 409.
 
 ## How it is built
 
