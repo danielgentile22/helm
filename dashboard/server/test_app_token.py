@@ -139,6 +139,15 @@ class GateTest(TokenFiles):
                 self.assertEqual(self.knock(method, path, bearer=token).status, 401)
         self.assertEqual(self.knock("POST", "/api/push/test", bearer=token).status, 403)
 
+    def test_the_token_rows_401_names_both_tokens(self) -> None:
+        app_token.rotate()
+        out = self.knock("GET", "/api/pulse", bearer="wrong")
+        self.assertEqual(out.status, 401)
+        error = json.loads(out.body)["error"]
+        self.assertEqual(error["code"], "unauthorized")
+        self.assertIn("pulse token", error["detail"])
+        self.assertIn("app token", error["detail"])
+
     def test_pulse_takes_the_app_token_or_the_pulse_token_and_no_session(self) -> None:
         token = app_token.rotate()
         pulse = helm_pulse.rotate()

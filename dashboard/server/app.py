@@ -217,7 +217,7 @@ def authorize(request: Request, reach: Reach, tailnet: Tailnet | None) -> Via:
         raise ApiError(401, "unauthorized", "sign in with your passkey first, or send Authorization: Bearer "
                                             "with the app token")
     if reach == "token" and not (tailnet.token_ok(request) or tailnet.app_token_ok(request)):
-        raise ApiError(401, "unauthorized", "send Authorization: Bearer with the pulse token")
+        raise ApiError(401, "unauthorized", "send Authorization: Bearer with the pulse token or the app token")
     return came
 
 
