@@ -1,43 +1,45 @@
 name: CI
 
+# Every job runs the one check, scripts/check.sh, at the full tier for its part. Linux runs
+# the parts that need no Mac; the iPhone app is in ios.yml, on the self-hosted Mac runner.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   guard:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: .githooks/test-guard.sh
-
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: scripts/check.sh --part guard
 
   engine:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: |
-          export HELM_STATE="$RUNNER_TEMP/state" HELM_VAULT_ROOT="$RUNNER_TEMP/vault"
-          for suite in dashboard/server runner runner/producers runner/jobs; do
-            python3 -m unittest discover -s "$suite" -p 'test_*.py'
-          done
+      - run: scripts/check.sh --part engine
 
   dashboard:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: dashboard
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: dashboard/package-lock.json
-      - run: npm ci
-      - run: npm run check
-      - run: npm test
+      - run: scripts/check.sh --part dashboard
