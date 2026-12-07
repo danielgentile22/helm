@@ -5,7 +5,8 @@ A widget cannot do WebAuthn, so this route has its own reach, `token`: over the 
 asks for `Authorization: Bearer <token>` instead of a passkey session, and over loopback it
 asks nothing, like every other row. The token is 32 random bytes in `~/.helm/pulse/token`,
 mode 0600, printed or rotated by `python3 dashboard/serve.py --pulse-token [--rotate]`. No
-file means no bearer is accepted: the gate fails closed.
+file means no bearer is accepted: the gate fails closed. The file handling is `bearer.py`,
+shared with the Helm app's token, which opens this route too (ADR 0045).
 
 "Failing" is judged live on each request by the same three sources the alerts use (ADR
 0039), so the widget and the Background tab never disagree:
@@ -24,7 +25,6 @@ line, no vault text, no path. A failure's detail passes `alerts.safe_detail` fir
 """
 from __future__ import annotations
 
-import secrets
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -34,6 +34,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "runner"), str(HERE.parents[1] 
 
 import alerts  # noqa: E402
 import background  # noqa: E402
+import bearer  # noqa: E402
 import common  # noqa: E402
 from app import Request  # noqa: E402
 
@@ -44,34 +45,21 @@ TOKEN = TOKEN_DIR / "token"
 # --- The token ------------------------------------------------------------------------------
 
 def token() -> str | None:
-    try:
-        text = TOKEN.read_text().strip()
-    except OSError:
-        return None
-    return text or None
+    return bearer.read(TOKEN)
 
 
 def rotate() -> str:
     """A new token, replacing the old one at once. The widget needs it pasted again."""
-    fresh = secrets.token_urlsafe(32)
-    TOKEN_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = TOKEN.with_suffix(".tmp")
-    tmp.write_text(fresh + "\n")
-    tmp.chmod(0o600)
-    tmp.replace(TOKEN)
-    return fresh
+    return bearer.rotate(TOKEN)
 
 
 def ensure() -> str:
-    return token() or rotate()
+    return bearer.ensure(TOKEN)
 
 
 def token_ok(request: Request) -> bool:
     """The bearer gate `app.authorize` asks on a tailnet request to a token row."""
-    wanted = token()
-    scheme, _, given = (request.header("authorization") or "").partition(" ")
-    return (wanted is not None and scheme.lower() == "bearer"
-            and secrets.compare_digest(given.strip().encode(), wanted.encode()))
+    return bearer.matches(request, TOKEN)
 
 
 # --- The read -------------------------------------------------------------------------------
