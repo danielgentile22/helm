@@ -15,6 +15,11 @@ and rotating either leaves the other alone. The money token is 32 random bytes i
 `~/.helm/money/token`, mode 0600, printed or rotated by `python3 dashboard/serve.py
 --money-token [--rotate]`; the file handling is `bearer.py`, shared with the other two
 tokens. No file means every money bearer is refused.
+
+Account names are tidied before they are served: Copilot puts masking asterisks before some
+card names, so leading and trailing asterisks, bullets and spaces are trimmed. The owner can
+rename an account with `~/.helm/money/names.json`, an optional object from Copilot account id
+to display name, read on every request. It lives in state, never in this repo.
 """
 from __future__ import annotations
 
@@ -33,6 +38,9 @@ FOLDER = common.STATE / "money"
 TOKEN = FOLDER / "token"
 BALANCES = FOLDER / "balances.json"
 ATTEMPT = FOLDER / "attempt.json"
+NAMES = "names.json"
+# Masking characters Copilot (or a bank) wraps around a name: asterisks, bullets, dots.
+TRIM = " \t\r\n\u00a0*\u2022\u00b7\u2219\u25cf\u2027\u2981"
 
 
 def token() -> str | None:
@@ -62,6 +70,29 @@ def _read(path: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def clean_name(name: str) -> str:
+    """The name without masking asterisks, bullets or spaces at either end. A name that is
+    nothing but those is kept as it was, so no account goes blank."""
+    return name.strip(TRIM) or name
+
+
+def _names(folder: Path) -> dict[str, str]:
+    """The owner's display names by account id, from `names.json`. Missing or unreadable
+    means none; a non-string or blank entry is ignored."""
+    raw = _read(folder / NAMES)
+    return {k: v.strip() for k, v in raw.items() if isinstance(k, str) and isinstance(v, str) and v.strip()}
+
+
+def _display(accounts: list, names: dict[str, str]) -> list:
+    shown = []
+    for account in accounts:
+        if isinstance(account, dict) and isinstance(account.get("name"), str):
+            override = names.get(account.get("id")) if isinstance(account.get("id"), str) else None
+            account = {**account, "name": override or clean_name(account["name"])}
+        shown.append(account)
+    return shown
+
+
 def answer(folder: Path | None = None) -> tuple[int, dict]:
     """The status and body: 200 with the last good fetch, or 503 with no accounts before the
     first one. `lastError` and `lastAttemptAt` describe the latest run either way."""
@@ -76,7 +107,7 @@ def answer(folder: Path | None = None) -> tuple[int, dict]:
         "fetchedAt": fetched if ready else None,
         "lastError": error if isinstance(error, str) else None,
         "lastAttemptAt": attempt.get("lastAttemptAt") if isinstance(attempt.get("lastAttemptAt"), str) else None,
-        "accounts": accounts if ready else [],
+        "accounts": _display(accounts, _names(folder)) if ready else [],
     }
     if not ready and body["lastError"] is None:
         body["lastError"] = "no fetch yet" if body["lastAttemptAt"] is None else "no good fetch yet"

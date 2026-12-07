@@ -56,6 +56,29 @@ class AnswerTest(unittest.TestCase):
         self.assertEqual(body, {"fetchedAt": "2026-12-07T12:30:00Z", "lastError": "claude exited 1",
                                 "lastAttemptAt": "2026-12-07T13:00:00Z", "accounts": [ACCOUNT]})
 
+    def test_masking_around_a_name_is_trimmed(self) -> None:
+        card = {**ACCOUNT, "id": "acct-card", "name": "****** Keel Card", "type": "credit"}
+        dotted = {**ACCOUNT, "id": "acct-dots", "name": "\u2022\u2022 Compiler Savings \u2022 "}
+        bare = {**ACCOUNT, "id": "acct-bare", "name": "****"}
+        self.write("balances.json", {"fetchedAt": "2026-12-07T12:30:00Z", "accounts": [card, dotted, bare]})
+        _, body = money.answer(self.folder)
+        self.assertEqual([a["name"] for a in body["accounts"]], ["Keel Card", "Compiler Savings", "****"])
+        self.assertEqual([a["id"] for a in body["accounts"]], ["acct-card", "acct-dots", "acct-bare"])
+
+    def test_names_json_renames_an_account_by_id(self) -> None:
+        card = {**ACCOUNT, "id": "acct-card", "name": "** Keel Card"}
+        self.write("balances.json", {"fetchedAt": "2026-12-07T12:30:00Z", "accounts": [ACCOUNT, card]})
+        self.write("names.json", {"acct-jordan": "Checking", "acct-card": "  ", "acct-none": "Ghost"})
+        _, body = money.answer(self.folder)
+        self.assertEqual([a["name"] for a in body["accounts"]], ["Checking", "Keel Card"])
+        self.assertEqual(body["accounts"][0]["id"], "acct-jordan")
+
+    def test_an_unreadable_names_file_changes_nothing(self) -> None:
+        self.write("balances.json", {"fetchedAt": "2026-12-07T12:30:00Z", "accounts": [ACCOUNT]})
+        (self.folder / "names.json").write_text("not json")
+        _, body = money.answer(self.folder)
+        self.assertEqual(body["accounts"], [ACCOUNT])
+
 
 class GateTest(unittest.TestCase):
     """The `money` reach: the money token or the app token over the tailnet, nothing else."""

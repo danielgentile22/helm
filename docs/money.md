@@ -77,7 +77,7 @@ carry the same shape, `Content-Type: application/json` and `Cache-Control: no-st
 | `lastAttemptAt` | string or null | When the latest run finished, good or not. `null` when nothing has run |
 | `accounts` | array | Every Copilot account that is neither hidden nor closed, in Copilot's order. Empty on a `503` |
 | `accounts[].id` | string | Copilot's account id. An opaque key for diffing and storage: never display it |
-| `accounts[].name` | string | The account's name exactly as Copilot shows it |
+| `accounts[].name` | string | The account's display name: the owner's own name for it from `names.json` (below), otherwise Copilot's name with masking asterisks, bullets and spaces trimmed from both ends |
 | `accounts[].mask` | string | The last four digits, or `""` when Copilot has none |
 | `accounts[].type` | string | `depository`, `credit`, `investment`, `loan`, `other` or `real-estate` |
 | `accounts[].subType` | string | Copilot's finer type, such as `checking` or `credit card`. `""` when none |
@@ -101,6 +101,21 @@ for `1M`, but the widget must accept any length, including 0.
 **Staleness.** A failed run keeps the last good `accounts` and `fetchedAt` and sets
 `lastError`, so the widget keeps showing balances. Show them as stale when `fetchedAt` is
 more than about two hours old or `lastError` is set.
+
+**Display names.** Copilot puts masking asterisks before some card names, so the route trims
+asterisks, bullets and spaces from both ends of every name (a name made only of those is left
+as it is). To show an account under a name of the owner's choosing, put an optional file at
+`~/.helm/money/names.json`, an object from Copilot account id to display name:
+
+```json
+{"acct-jordan": "Checking"}
+```
+
+The route reads it on every request, so a change shows at the widget's next refresh with no
+restart and no fetch. A missing or unreadable file, an unknown id, or a blank or non-string
+name changes nothing. Only `name` changes, never `id`. The file is personal and lives in state,
+never in this repo. To find an id, list `id` and `name` from `~/.helm/money/balances.json`
+without printing balances.
 
 ### Errors
 
