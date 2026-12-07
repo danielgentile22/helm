@@ -23,6 +23,7 @@ ENGINE = HERE.parent
 CLAUDE = """#!/bin/bash
 mkdir -p "$STUB_CALLS"
 printf '%s\\0' "$@" > "$STUB_CALLS/call-$$-$RANDOM"
+echo "Warning: this sign-in ends soon." >&2
 [ -f "$STUB_CLAUDE_FAILS" ] && { echo "stub refused"; exit 1; }
 echo "**Keel** crashed in a loop. Try the stub fix."
 """
@@ -105,6 +106,8 @@ class CrashWatchTest(unittest.TestCase):
         self.assertIn(f"title: Crash watch {self.day}", text)
         self.assertIn("FLAG  Keel: 4 crashes (EXC_CRASH SIGABRT x4) in 7 days, 1 loop of 3 or more", text)
         self.assertIn("## What it means\n\n**Keel** crashed in a loop. Try the stub fix.", text)
+        self.assertNotIn("sign-in", text, "claude's notices on stderr stay out of the report")
+        self.assertIn("sign-in ends soon", run.stderr)
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.assertEqual(self.git("ls-files", "Inbox").strip(), f"Inbox/runs/crash-watch/{self.day}.md")
 
@@ -140,6 +143,8 @@ class CrashWatchTest(unittest.TestCase):
         text = self.report().read_text()
         self.assertIn("FLAG  Keel", text)
         self.assertIn("Claude could not write the explanation this run", text)
+        self.assertIn("stub refused", text)
+        self.assertIn("sign-in ends soon", text, "a failed call keeps what claude said on stderr")
         self.assertEqual(self.status()["result"], "flagged")
 
     def test_a_broken_check_is_the_routine_s_own_failure(self) -> None:

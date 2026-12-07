@@ -27,7 +27,7 @@ HISTORY="$STATE/crash-watch/seen.json"
 EVIDENCE="$(mktemp -t crash-watch)"
 # Alerts read the status written below, after this run has printed its output, so a
 # fix session's log tail includes this run (ADR 0039, ADR 0041).
-trap 'rm -f "$EVIDENCE"; python3 "$ENGINE/runner/alerts.py"' EXIT
+trap 'rm -f "$EVIDENCE" "$EVIDENCE.err"; python3 "$ENGINE/runner/alerts.py"' EXIT
 mkdir -p "$REPORT_DIR" "$STATE/status" "$(dirname "$HISTORY")"
 
 # The folders to read. Tests point this at fixtures; the default is the check's own.
@@ -103,10 +103,13 @@ Feedback Assistant report with Apple when it is an operating system bug with not
 fix locally). Say plainly when several processes share one cause. Be specific and terse.
 No preamble, no headings, no em dashes."
 
-if answer=$(cd "$ENGINE" && HELM_NO_SESSION_NOTE=1 claude -p "$prompt" --model "$model" --effort "$effort" --tools "" 2>&1); then
+# Only the answer goes in the report. claude prints notices (a sign-in about to expire) on
+# stderr, which belongs in the log, or in the report only when the call failed.
+if answer=$(cd "$ENGINE" && HELM_NO_SESSION_NOTE=1 claude -p "$prompt" --model "$model" --effort "$effort" --tools "" 2>"$EVIDENCE.err"); then
 	printf '%s\n' "$answer" >> "$REPORT"
+	cat "$EVIDENCE.err" >&2
 else
-	printf 'Claude could not write the explanation this run:\n\n```\n%s\n```\n' "$answer" >> "$REPORT"
+	printf 'Claude could not write the explanation this run:\n\n```\n%s\n%s\n```\n' "$answer" "$(cat "$EVIDENCE.err")" >> "$REPORT"
 fi
 
 python3 "$ENGINE/runner/status.py" crash-watch flagged "$flags" "report=${REPORT/#$HOME/~}"
