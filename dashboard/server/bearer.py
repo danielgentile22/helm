@@ -7,14 +7,21 @@ once with no restart, and a missing or empty file refuses every bearer: the gate
 closed.
 
 The token is 32 random bytes, base64url, in a file of mode 0600 inside a directory of mode
-0700. It is written to a temporary file opened 0600 from the start and renamed into place,
-so it is never readable by anyone else, not even for a moment.
+0700. It is written to a temporary file of its own, opened 0600 from the start in the same
+folder, and renamed into place, so it is never readable by anyone else, not even for a
+moment. `ensure` and `rotate` hold an exclusive lock on `<token>.lock` beside the token
+while they work, so two at once cannot remove each other's pending file, and each returns
+the token that is on disk when it lets go.
 """
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import os
 import secrets
+import tempfile
 from pathlib import Path
+from typing import Iterator
 
 from app import Request
 
@@ -27,23 +34,45 @@ def read(path: Path) -> str | None:
     return text or None
 
 
-def rotate(path: Path) -> str:
-    """A new token in `path`, replacing the old one at once."""
-    fresh = secrets.token_urlsafe(32)
+@contextlib.contextmanager
+def _held(path: Path) -> Iterator[None]:
+    """The folder made 0700, and an exclusive lock on `path`'s lock file until the block ends."""
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     path.parent.chmod(0o700)
-    tmp = path.with_suffix(".tmp")
-    tmp.unlink(missing_ok=True)
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w") as out:
-        out.write(fresh + "\n")
-    tmp.chmod(0o600)
-    tmp.replace(path)
+    fd = os.open(path.with_name(path.name + ".lock"), os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def _install(path: Path) -> str:
+    """A new token written to a unique temporary file in `path`'s folder and renamed over it.
+    The caller holds the lock."""
+    fresh = secrets.token_urlsafe(32)
+    fd, name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w") as out:
+            out.write(fresh + "\n")
+        os.replace(name, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(name)
+        raise
     return fresh
 
 
+def rotate(path: Path) -> str:
+    """A new token in `path`, replacing the old one at once."""
+    with _held(path):
+        return _install(path)
+
+
 def ensure(path: Path) -> str:
-    return read(path) or rotate(path)
+    """The token in `path`, made first if there is none."""
+    with _held(path):
+        return read(path) or _install(path)
 
 
 def given(request: Request) -> str | None:

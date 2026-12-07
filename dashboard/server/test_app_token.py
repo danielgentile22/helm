@@ -175,7 +175,7 @@ class GateTest(TokenFiles):
         app_token.rotate()
         self.assertEqual(app_token.TOKEN_DIR.stat().st_mode & 0o777, 0o700)
         self.assertEqual(app_token.TOKEN.stat().st_mode & 0o777, 0o600)
-        self.assertEqual(sorted(p.name for p in app_token.TOKEN_DIR.iterdir()), ["token"])
+        self.assertEqual(sorted(p.name for p in app_token.TOKEN_DIR.iterdir()), ["token", "token.lock"])
 
     def test_a_bearer_write_with_no_origin_passes_and_a_cross_site_one_does_not(self) -> None:
         """A native client sends no Origin and no Sec-Fetch-Site. A cookie write is defended
