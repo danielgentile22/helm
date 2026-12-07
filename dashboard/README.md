@@ -42,7 +42,7 @@ nothing more.
 | POST | `/api/push/subscribe` | the browser's `PushSubscription.toJSON()`. 200 with `{"changed"}`; the same endpoint twice keeps one row |
 | POST | `/api/push/unsubscribe` | `{endpoint}`. 200 with `{"changed"}` |
 | GET | `/api/pulse` | whether every routine and service is healthy, for a widget. **token**: the pulse token or the app token (`docs/pulse.md`) |
-| GET | `/api/money` | the owner's Copilot Money balances from the money routine's last good fetch, for the Pidgets Money widget. **money**: the money token only (`docs/money.md`) |
+| GET | `/api/money` | the owner's Copilot Money balances from the money routine's last good fetch, for a Money widget. **money**: the money token or the app token (`docs/money.md`) |
 | POST | `/api/push/test` | **loopback only**. Sends "Test notification from helm" to every subscription and answers `{"sent", "removed", "failed"}` |
 | GET | `/*` | `dist/`, with `index.html` for any path without a dot. **open**, so a phone with no session can load the page |
 | POST | `/auth/register/options`, `/auth/register/verify` | the passkey enrollment ceremony, gated by the one shot token from `serve.py --enroll` |
@@ -63,7 +63,7 @@ tailnet each has one of four reaches (ADR 0016, ADR 0038, ADR 0044, ADR 0045, AD
 | `app` | a passkey session, or `Authorization: Bearer` with the app token | every row above that the four tabs use: `/api/health`, the projects, ideas, routines and alerts rows, `/api/background` and `/api/devices` |
 | `tailnet` | a passkey session only | the desk's feeds, `/api/machine/usage` and `/api/t3/threads`, which the native app does not use, and `/api/push/key`, `/api/push/subscribe`, `/api/push/unsubscribe`, which exist for the web page's service worker |
 | `token` | `Authorization: Bearer` with the pulse token or the app token, no session | `/api/pulse` |
-| `money` | `Authorization: Bearer` with the money token, nothing else | `/api/money` |
+| `money` | `Authorization: Bearer` with the money token or the app token, no session | `/api/money` |
 
 `/api/push/test` is loopback only, and the page and `/auth/*` are open.
 
@@ -373,7 +373,8 @@ on the clipboard. Paste it into the app once. If `pbcopy` fails it exits nonzero
 is saved: fix clipboard access and run it again without `--rotate`. The server reads the file per request, so a
 rotation needs no restart.
 
-The app sends `Authorization: Bearer <token>` on every `app` row and on `/api/pulse`. A
+The app sends `Authorization: Bearer <token>` on every `app` row, on `/api/pulse` and on
+`/api/money` (ADR 0049). A
 missing or wrong token is `401` with `{"error": {"code": "unauthorized", "detail"}}`. The
 token opens neither desk feed (`/api/machine/usage`, `/api/t3/threads`) and no push row
 (401), and no loopback row (403). The app sends no `Origin`, which the cross-site check

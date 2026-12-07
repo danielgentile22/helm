@@ -1,10 +1,11 @@
 # Money
 
-The owner's account balances from Copilot Money, for the Money widget in Pidgets. Pidgets
-cannot sign in to Copilot itself: Copilot's MCP server admits only approved clients. Claude
+The owner's account balances from Copilot Money, for the Money widget in the Helm app (and
+any other widget given the money token). A phone app cannot sign in to Copilot itself:
+Copilot's MCP server admits only approved clients. Claude
 Code is one, so the Mac fetches the balances through headless Claude every 30 minutes and
 the dashboard serves the last good fetch over the tailnet. This file is the contract the
-widget is built against. The reasons are in ADR 0046.
+widget is built against. The reasons are in ADR 0046 and ADR 0049.
 
 ## Request
 
@@ -16,15 +17,20 @@ Authorization: Bearer <token>
 - The host and port are the dashboard's tailnet door (`HELM_HOSTNAME` and
   `HELM_TAILNET_PORT` in `.env`), the same address `/api/pulse` uses. The phone must be on
   the tailnet.
-- No passkey and no cookie. The bearer is the only credential, and this route takes the
-  money token and nothing else: not the pulse token, not the Helm app's token, not a passkey
-  session. The money token opens this one route and nothing else.
+- No passkey and no cookie. The bearer is the only credential, and this route takes either
+  of two tokens: the Helm app's token, for the app's own widget extension, which already
+  holds it from sign-in, or the money token below, for a widget outside the app. Not the
+  pulse token and not a passkey session. The money token opens this one route and nothing
+  else.
 - A request never starts a fetch. It reads what the money routine last wrote, so it is fast
   and costs nothing.
 
 ## Getting the token
 
-On the Mac, from the helm repo:
+The Helm app's widget needs nothing: it sends the app token it holds in the shared keychain
+item with the base URL (`ios/README.md`), the same way its Pulse widget reads `/api/pulse`.
+
+For a widget outside the app, on the Mac, from the helm repo:
 
 ```
 python3 dashboard/serve.py --money-token            # print the URL and the token
@@ -32,7 +38,7 @@ python3 dashboard/serve.py --money-token --rotate   # replace the token, then pr
 ```
 
 The first call makes the token: 32 random bytes, base64url, in `~/.helm/money/token` (mode
-0600, never in this repo). Paste the URL and the token into Pidgets once. Rotating retires
+0600, never in this repo). Paste the URL and the token into that widget once. Rotating retires
 the old token at once, with no restart, and the widget then needs the new one. Rotating it
 leaves the pulse token and the app token alone.
 

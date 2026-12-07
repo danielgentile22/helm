@@ -2,8 +2,9 @@
 instead of a passkey session, since it cannot use the passkey door.
 
 Over the tailnet an `app` row takes a passkey session cookie or `Authorization: Bearer
-<token>` with this token; `GET /api/pulse` takes it beside the pulse token, so the app's
-own widget reads Pulse with the same secret. It opens nothing else: the desk's two feeds
+<token>` with this token; `GET /api/pulse` takes it beside the pulse token and `GET
+/api/money` beside the money token, so the app's own widgets read Pulse and Money with the
+same secret (ADR 0049). It opens nothing else: the desk's two feeds
 and the web push rows stay passkey only, and the loopback rows stay loopback.
 
 The token is 32 random bytes, base64url, in `~/.helm/app/token` (file 0600, directory

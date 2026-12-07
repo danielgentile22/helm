@@ -58,7 +58,7 @@ class AnswerTest(unittest.TestCase):
 
 
 class GateTest(unittest.TestCase):
-    """The `money` reach: the money token over the tailnet and no other credential."""
+    """The `money` reach: the money token or the app token over the tailnet, nothing else."""
 
     def setUp(self) -> None:
         tmp = Path(tempfile.mkdtemp())
@@ -99,10 +99,16 @@ class GateTest(unittest.TestCase):
         self.assertEqual(self.knock(bearer=token + "x"), 401)
         self.assertEqual(money.TOKEN.stat().st_mode & 0o777, 0o600)
 
+    def test_the_app_token_opens_it_too(self) -> None:
+        self.assertEqual(self.knock(bearer=app_token.rotate()), 200)  # with no money token made yet
+        old = app_token.rotate()
+        app_token.rotate()
+        self.assertEqual(self.knock(bearer=old), 401)
+
     def test_no_other_credential_opens_it(self) -> None:
         money.rotate()
+        app_token.rotate()
         self.assertEqual(self.knock(bearer=helm_pulse.rotate()), 401)
-        self.assertEqual(self.knock(bearer=app_token.rotate()), 401)
         self.assertEqual(self.knock(cookie="session"), 401)
 
     def test_the_money_token_opens_nothing_else(self) -> None:

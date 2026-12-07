@@ -7,13 +7,14 @@ good fetch, and `attempt.json`, the last run's time and error. This route serves
 merged and fetches nothing itself, so a request never starts a Claude run.
 
 A widget cannot do WebAuthn, so the route has its own reach, `money`: over the tailnet it
-takes `Authorization: Bearer <token>` with the money token and nothing else, not a passkey
-session, the pulse token or the app token. Balances are the most personal thing helm
-serves, so a leaked pulse token (routine names) must not open them, and rotating this token
-leaves Pulse alone. The token is 32 random bytes in `~/.helm/money/token`, mode 0600,
-printed or rotated by `python3 dashboard/serve.py --money-token [--rotate]`; the file
-handling is `bearer.py`, shared with the other two tokens. No file means every bearer is
-refused.
+takes `Authorization: Bearer <token>` with the money token or the Helm app's token, and not a
+passkey session or the pulse token. Balances are the most personal thing helm serves, so a
+leaked pulse token (routine names) must not open them. The Helm app's own Money widget sends
+the app token it already holds (ADR 0049); the money token is for a widget outside the app,
+and rotating either leaves the other alone. The money token is 32 random bytes in
+`~/.helm/money/token`, mode 0600, printed or rotated by `python3 dashboard/serve.py
+--money-token [--rotate]`; the file handling is `bearer.py`, shared with the other two
+tokens. No file means every money bearer is refused.
 """
 from __future__ import annotations
 
@@ -48,7 +49,8 @@ def ensure() -> str:
 
 
 def token_ok(request: Request) -> bool:
-    """The bearer gate `app.authorize` asks on a tailnet request to a `money` row."""
+    """The money token's bearer gate, which `app.authorize` asks on a tailnet request to a
+    `money` row beside the app token's."""
     return bearer.matches(request, TOKEN)
 
 

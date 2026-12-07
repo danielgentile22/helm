@@ -24,8 +24,8 @@ MAX_BODY = 64 * 1024
 # to load the page and sign in. token: the same, and over the tailnet a bearer token instead
 # of a session, the pulse token or the app token, for a widget that cannot do WebAuthn (Helm
 # Pulse, docs/pulse.md, ADR 0044 and 0045). money: the same, but the bearer is the money
-# token and nothing else, for the balances a widget reads (docs/money.md, ADR 0046). app: the same, and over the tailnet a passkey
-# session or the app token, for the four tabs a native app reads and writes (ADR 0045).
+# token or the app token, for the balances a widget reads (docs/money.md, ADR 0046 and
+# 0049). app: the same, and over the tailnet a passkey session or the app token, for the four tabs a native app reads and writes (ADR 0045).
 # tailnet: the same, and over the tailnet a passkey session and nothing else. loopback: only
 # a peer on this machine that dialled a loopback name, ever.
 Reach = Literal["open", "token", "money", "app", "tailnet", "loopback"]
@@ -33,7 +33,7 @@ Via = Literal["loopback", "tailnet"]
 
 # Each step up accepts fewer credentials than the one below it, with one exception: `token`,
 # `money` and `app` each take one the others refuse (the pulse token, the money token, a
-# passkey session). `money` sits above `token` and `app` above both, so a path that ever
+# passkey session), and all three take the app token. `money` sits above `token` and `app` above both, so a path that ever
 # carried two of them would refuse the weaker row's token rather than let it in.
 STRICTNESS: dict[Reach, int] = {"open": 0, "token": 1, "money": 2, "app": 3, "tailnet": 4, "loopback": 5}
 
@@ -134,8 +134,8 @@ class Tailnet:
     port. `session_ok` is the passkey gate, asked once per tailnet request on a tailnet or app
     row; the ceremony that mints a session lives in `auth.py`. `token_ok` is the pulse token's
     bearer gate and `app_token_ok` the app token's: a token row takes either, an app row takes
-    a session or the app token. `money_token_ok` is the money token's, the only credential a
-    money row takes. A gate not given refuses every bearer it would judge."""
+    a session or the app token. `money_token_ok` is the money token's: a money row takes it or
+    the app token. A gate not given refuses every bearer it would judge."""
     host: str
     session_ok: Callable[[Request], bool]
     token_ok: Callable[[Request], bool] = lambda request: False
@@ -203,8 +203,8 @@ def authorize(request: Request, reach: Reach, tailnet: Tailnet | None) -> Via:
     behind it (ADR 0016). A `loopback` row never graduates, whatever is turned on around it:
     this function keeps refusing the tailnet door for those rows. A `tailnet` row over the
     tailnet needs a session the passkey ceremony minted, an `app` row that or the app token,
-    a `token` row the pulse token or the app token, and a `money` row the money token; over loopback none of them needs
-    anything, the desktop is the machine the files are on. A write from another site is
+    a `token` row the pulse token or the app token, and a `money` row the money token or the
+    app token; over loopback none of them needs anything, the desktop is the machine the files are on. A write from another site is
     refused on either door before any of that."""
     came = via(request, tailnet)
     refuse_cross_site(request, tailnet)
@@ -221,8 +221,8 @@ def authorize(request: Request, reach: Reach, tailnet: Tailnet | None) -> Via:
                                             "with the app token")
     if reach == "token" and not (tailnet.token_ok(request) or tailnet.app_token_ok(request)):
         raise ApiError(401, "unauthorized", "send Authorization: Bearer with the pulse token or the app token")
-    if reach == "money" and not tailnet.money_token_ok(request):
-        raise ApiError(401, "unauthorized", "send Authorization: Bearer with the money token")
+    if reach == "money" and not (tailnet.money_token_ok(request) or tailnet.app_token_ok(request)):
+        raise ApiError(401, "unauthorized", "send Authorization: Bearer with the money token or the app token")
     return came
 
 
