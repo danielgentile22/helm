@@ -1,8 +1,9 @@
 # Helm Pulse
 
-A Home Screen widget on the phone (built in the Pidgets app) that answers one question:
-did anything in helm break? Green when every routine and service is healthy, red with
-the failing one's name when not. Tapping it opens the dashboard. This file is the
+A Home Screen widget on the phone that answers one question: did anything in helm
+break? Green when every routine and service is healthy, red with the failing one's name
+when not. It lives in the Helm app (`HelmPulse`) and, until it is retired there, in the
+Pidgets app. Tapping it opens the Helm app at the failing card (Links). This file is the
 contract the widget is built against. The reasons are in ADR 0044 and ADR 0045.
 
 ## Request
@@ -102,7 +103,32 @@ are not read here.
 - Green dot when `ok`. Otherwise red, with `failing[0].name`, and a count if there are more.
 - Treat a timeout, a network error or a non-200 as red ("unreachable" or "token
   rejected"), never as green or as the last good answer older than an hour.
-- Tap: open `https://<mac>.<tailnet>.ts.net:8643/`, the dashboard.
+- Tap: open the Helm app with a `helm://` link built from the answer (Links, below).
+
+## Links
+
+The Helm app on the phone registers the URL scheme `helm`. A widget, a shortcut or
+Safari's address bar can open it with these:
+
+| Link | Opens |
+|---|---|
+| `helm://` | The app at its first tab, Projects. Works whatever is failing, and with nothing failing |
+| `helm://routine/<name>` | The Background tab, scrolled to that routine's card |
+| `helm://service/<name>` | The Background tab, scrolled to that service's card |
+
+`<name>` is exactly `failing[].name`: the bare name from `models.json` (`backup`, not
+`com.helm.backup`), percent-encoded if it ever holds anything but letters, digits and `-`.
+The answer does not say whether a name is a routine or a service, so build the link this
+way from `failing[0].name`:
+
+- a name in the same answer's `routines[].name` is a routine: `helm://routine/<name>`;
+- `pulse` (a check the server could not judge) is no card: `helm://`;
+- any other name is a service, such as `dashboard` or a Doorbook door: `helm://service/<name>`.
+- Healthy, unreachable or a rejected token: `helm://`.
+
+The app is forgiving. A routine link to a service's name, or the reverse, still opens that
+card, and a name it does not know opens the Background tab, which lists every routine and
+service. A link that arrives before sign-in is followed after it.
 
 ## Privacy
 
