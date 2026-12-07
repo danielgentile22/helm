@@ -5,6 +5,14 @@ struct MoneyEntry: TimelineEntry {
     var date: Date
     var state: MoneyState
     var selection: MoneySelection
+
+    /// Copilot, unless only Helm can fix what is wrong: signed out, token rejected, keychain unreadable.
+    var tapURL: URL {
+        switch state {
+        case .signedOut, .rejected, .keychain: HelmLink.home
+        default: HelmLink.copilot.url
+        }
+    }
 }
 
 /// Asks helm every 30 minutes, the money routine's own pace, with the app's credentials from the
@@ -54,7 +62,8 @@ struct MoneyWidgetView: View {
     var body: some View {
         MoneyWidgetContent(state: entry.state, selection: entry.selection, now: entry.date, medium: family == .systemMedium)
             .containerBackground(for: .widget) { PulseInk.background }
-            // One tap target that opens Helm. Never Button(intent: OpenURLIntent(...)) (ios/README.md).
-            .widgetURL(HelmLink.tab(.projects).url)
+            // A widget tap always launches Helm, whatever the URL; Helm forwards helm://copilot to
+            // Copilot. Never Button(intent: OpenURLIntent(...)) (ios/README.md).
+            .widgetURL(entry.tapURL)
     }
 }

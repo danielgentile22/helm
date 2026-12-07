@@ -30,6 +30,7 @@ The app opens `helm://` links, from the widget or typed anywhere:
 | `helm://projects`, `helm://ideas`, `helm://background`, `helm://devices` | That tab |
 | `helm://routine/<name>` | That routine's card on Background |
 | `helm://service/<name>` | That service's card on Background |
+| `helm://copilot` | Forwards to the Copilot Money app (the Money widget's tap) |
 
 Names are percent-encoded. A card name that is not found just opens Background.
 
@@ -67,7 +68,12 @@ Below the balance in the Didone serif are the change and percent over the period
 and "AS OF h:mm". When something is off the footer says so: STALE (the last good fetch is over
 two hours old, or helm's last run failed), TOKEN REJECTED, NO HELM, HELM ERROR or LOCKED. Every
 failure keeps the last good answer of this sign-in and shows it with that word instead of
-blanking. It refreshes about every 30 minutes, the money routine's pace. A tap opens Helm.
+blanking. It refreshes about every 30 minutes, the money routine's pace.
+
+A tap opens Copilot Money. A widget tap always launches its own app, so the widget's link is
+`helm://copilot` and Helm forwards it to Copilot's universal link `https://copilot.money/`
+(the App Store page when Copilot is not installed), signed in or not. Signed out, with the token
+rejected or the keychain unreadable, the tap opens Helm instead, where that is fixed.
 
 - **The widget kind `HelmMoney` never changes once shipped**, like `HelmPulse`.
 - An account's `id` is stored in the widget's configuration and never displayed.

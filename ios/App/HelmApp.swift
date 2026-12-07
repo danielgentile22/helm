@@ -10,7 +10,16 @@ struct HelmApp: App {
                 .environment(app)
                 .onAppear { app.start() }
                 // Cold launch, running and signed out all arrive here; signed out, the link waits.
-                .onOpenURL { app.open($0) }
+                .onOpenURL { url in
+                    // The Money widget's tap: forward to Copilot, signed in or not.
+                    if HelmLink(url: url) == .copilot {
+                        UIApplication.shared.open(HelmLink.copilotApp, options: [.universalLinksOnly: true]) { opened in
+                            if !opened { UIApplication.shared.open(HelmLink.copilotAppStore) }
+                        }
+                    } else {
+                        app.open(url)
+                    }
+                }
         }
     }
 }

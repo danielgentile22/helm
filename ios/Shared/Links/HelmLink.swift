@@ -30,12 +30,21 @@ enum CardKind: String, Hashable {
 /// - `helm://routine/<name>`, `helm://service/<name>`: that card on Background. The name is the
 ///   bare card key exactly as `/api/pulse` puts it in `failing[].name`, percent-encoded.
 /// - `helm://projects|ideas|background|devices`: that tab.
+/// - `helm://copilot`: forwards to the Copilot Money app (the Money widget's tap), signed in or not.
 /// - Anything else under `helm:` opens Background, the tab that lists routines and services.
 enum HelmLink: Equatable, Hashable {
     case tab(HelmTab)
     case card(CardKind, name: String)
+    /// Not a place in Helm: the app forwards it to Copilot Money.
+    case copilot
 
     static let scheme = "helm"
+
+    /// Copilot's universal link: copilot.money's apple-app-site-association hands its paths to the
+    /// Copilot app, so this opens the app when it is installed.
+    static let copilotApp = URL(string: "https://copilot.money/")!
+    /// Copilot's App Store page, when the app is not installed.
+    static let copilotAppStore = URL(string: "https://apps.apple.com/app/id1447330651")!
 
     /// The bare `helm://`, which opens the app where it lands (Projects). The widget's tap when
     /// nothing in particular is failing.
@@ -61,6 +70,8 @@ enum HelmLink: Equatable, Hashable {
             self = name.isEmpty ? .tab(.background) : .card(.routine, name: name)
         case "service", "services":
             self = name.isEmpty ? .tab(.background) : .card(.service, name: name)
+        case "copilot":
+            self = .copilot
         default:
             self = HelmTab(rawValue: head).map(Self.tab) ?? .tab(.background)
         }
@@ -81,6 +92,8 @@ enum HelmLink: Equatable, Hashable {
             return URL(string: "\(Self.scheme)://\(tab.rawValue)")!
         case .card(let kind, let name):
             return URL(string: "\(Self.scheme)://\(kind.rawValue)/\(Self.encode(name))")!
+        case .copilot:
+            return URL(string: "\(Self.scheme)://copilot")!
         }
     }
 
@@ -88,6 +101,7 @@ enum HelmLink: Equatable, Hashable {
         switch self {
         case .tab(let tab): tab
         case .card: .background
+        case .copilot: .projects
         }
     }
 

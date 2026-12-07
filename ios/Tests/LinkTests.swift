@@ -93,7 +93,15 @@ final class LinkTests: XCTestCase {
         XCTAssertEqual(HelmLink.pathSegment("routine:backup"), "routine%3Abackup")
         XCTAssertEqual(HelmLink.pathSegment("2026-12-07-pack-the-lisbon-adapter-plugs"), "2026-12-07-pack-the-lisbon-adapter-plugs")
     }
+
+    func testCopilotLinkRoundTrips() {
+        XCTAssertEqual(link("helm://copilot"), .copilot)
+        XCTAssertEqual(HelmLink.copilot.url.absoluteString, "helm://copilot")
+        XCTAssertEqual(HelmLink.copilot.tab, .projects)
+        XCTAssertEqual(HelmLink.copilotApp.host(), "copilot.money")
+    }
 }
+
 
 enum Fixture {
     static func data(_ name: String) throws -> Data {

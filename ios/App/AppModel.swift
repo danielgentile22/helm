@@ -234,6 +234,8 @@ final class AppModel {
         case .card(let kind, let name):
             tab = .background
             focus = CardFocus(kind: kind, name: name)
+        case .copilot:
+            break
         }
     }
 
