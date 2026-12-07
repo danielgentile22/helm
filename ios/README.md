@@ -124,7 +124,9 @@ Screenshots, against a loopback demo server with a dummy token (the real token i
 loaded): `HELM_DEBUG_URL=http://127.0.0.1:8771 scripts/sim-shot.sh out.png -tab background`.
 `OPEN_URL=helm://routine/<name>` opens a link after launch. Widget shots from the real views:
 add `TEST_RUNNER_PULSE_SHOTS=<folder>` to the test command (`PulseShotTests`, fictional names).
-Icon: `swift scripts/make-icon.swift App/Assets.xcassets/AppIcon.appiconset/icon-1024.png`.
+Icon: `swift scripts/make-icon.swift App/Assets.xcassets/AppIcon.appiconset` writes the
+default icon and its Dark (the amber H on a transparent background) and Tinted (the H in
+grayscale on a transparent background, which iOS tints) Home Screen variants.
 
 ## Shipping
 
