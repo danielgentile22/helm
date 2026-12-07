@@ -368,7 +368,7 @@ The token is 32 random bytes, base64url (43 characters), in `~/.helm/app/token` 
 with `pbcopy`, the tailnet origin (`https://<this-mac>.<tailnet>.ts.net:8643`, no trailing
 slash) and then the token, and prints the origin, the token's length and that the text is
 on the clipboard. Paste it into the app once. If `pbcopy` fails it exits nonzero and the token
-is unchanged: fix clipboard access and run it again without `--rotate`. The server reads the file per request, so a
+it printed the length of is saved: fix clipboard access and run it again without `--rotate`. The server reads the file per request, so a
 rotation needs no restart.
 
 The app sends `Authorization: Bearer <token>` on every `app` row and on `/api/pulse`. A
