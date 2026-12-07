@@ -1,3 +1,6 @@
 #!/bin/sh
-# See guard.py. $1 is the remote name; the ref list arrives on stdin.
-exec python3 "$(git rev-parse --show-toplevel)/.githooks/guard.py" push "$1"
+# See guard.py. $1 is the remote name; the ref list arrives on stdin. The guard runs first,
+# then the fast tier of the one check (scripts/check.sh). Never bypass with --no-verify.
+top="$(git rev-parse --show-toplevel)"
+python3 "$top/.githooks/guard.py" push "$1" || exit 1
+exec "$top/scripts/check.sh" --fast

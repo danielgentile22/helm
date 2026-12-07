@@ -15,6 +15,8 @@ Life sessions start in the vault, not here. Open this repo only to work on the e
   first, it needs the deny list at `~/.helm/guard/deny.txt`, and it fails closed
   without one. Never bypass it with `--no-verify`. If it blocks a line, change the
   line; add a path to `.githooks/paths` only when the path is engine.
+- **Agents never bypass hooks with `--no-verify`.** Pre-push runs the guard, then
+  `scripts/check.sh --fast`; a failure means fix the cause.
 - **Test data is fictional.** Fixtures, examples and docs use the demo vault's cast
   (Jordan, Priya, Sam, Alex Reed, Compiler, Keel, the Lisbon trip), never a real name,
   employer, place or plan.
@@ -46,11 +48,14 @@ Life sessions start in the vault, not here. Open this repo only to work on the e
 - Install or reinstall every job: `runner/install-routines.sh` (routines and the
   dashboard). Labels are `com.helm.*`; logs are in `~/.helm/logs/`.
 - Live probe: `curl 127.0.0.1:8642/api/health`.
-- Tests: `npm run check` in `dashboard/`; `python3 -m unittest discover -s <suite>
-  -p 'test_*.py'` for `dashboard/server`, `runner`, `runner/producers` and `runner/jobs`;
-  `.githooks/test-guard.sh`.
-  Point `HELM_STATE` and `HELM_VAULT_ROOT` at temporary folders when you run the
-  Python suites. CI runs all of these on every push.
+- Every check: `scripts/check.sh` (full tier, every part this machine can run, iOS
+  included on a Mac), `--fast` (about 35 seconds, the pre-push tier), `--part
+  guard|engine|dashboard|ios`. It ends with one PASS or FAIL line and points
+  `HELM_STATE` and `HELM_VAULT_ROOT` at temporary folders itself. CI runs only this:
+  Linux for guard, engine and dashboard, the self-hosted Mac for ios (`ios.yml`, push to
+  main and manual runs only). Run the full tier before pushing.
+- Deploys refuse on a failed check: `npm run build` (and so `serve.py`), the routine
+  installer and `ios/scripts/testflight.sh` each run their part first.
 - Against the demo vault: `HELM_VAULT_ROOT=demo-vault python3 runner/producers/capture.py --print`.
 - iOS, from `ios/` (macOS only, not in CI): `xcodegen generate` after adding or removing
   files, then `xcodebuild -project Helm.xcodeproj -scheme Helm -destination 'platform=iOS

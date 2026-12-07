@@ -14,8 +14,14 @@ printf 'Zanzibar Quuxley\nFrobnitz\nre:host-[0-9]+\\.example-tailnet\n' > "$tmp/
 export HELM_GUARD_DENY="$tmp/deny.txt"
 git init -q -b main "$tmp/repo" && cd "$tmp/repo"
 git config user.email t@example.com; git config user.name t; git config core.hooksPath .githooks
-mkdir -p .githooks docs dashboard && cp "$here"/guard.py "$here"/paths "$here"/pre-commit "$here"/commit-msg "$here"/pre-push .githooks/
-git add .githooks && git commit -qm "Add guard" || { echo "MISS  bootstrap commit"; exit 1; }
+mkdir -p .githooks docs dashboard scripts && cp "$here"/guard.py "$here"/paths "$here"/pre-commit "$here"/commit-msg "$here"/pre-push .githooks/
+# pre-push runs scripts/check.sh --fast after the guard; this repo's stand-in fails on demand.
+printf '#!/bin/sh
+[ -f "%s" ] && { echo "FAIL: stand-in"; exit 1; }
+echo "PASS: stand-in"
+' "$tmp/check-fails" > scripts/check.sh
+chmod +x scripts/check.sh
+git add .githooks scripts && git commit -qm "Add guard" || { echo "MISS  bootstrap commit"; exit 1; }
 git init -q --bare "$tmp/remote.git" && git remote add origin "$tmp/remote.git" && git push -q origin main 2>/dev/null
 
 try() { # file content [message]
@@ -57,6 +63,9 @@ expect block "denied term in message"               try docs/o.md "fine" "Tell F
 printf 'Frobnitz\n' > docs/p.md; git add -A; git commit -q --no-verify -m "Sneak it in"
 expect block "push of a --no-verify commit" git push -q origin main
 git reset -q --hard HEAD~1
+touch "$tmp/check-fails"; printf 'fine\n' > docs/v.md; git add -A; git commit -qm "Add v"
+expect block "push while the fast check fails" git push -q origin main
+rm "$tmp/check-fails"
 expect pass  "push of clean commits" git push -q origin main
 
 # a history rewrite re-pushes what the remote already publishes, but nothing new

@@ -1,7 +1,7 @@
 # Paths the guard lets into this public repo. One Python regex per line, matched
 # against the repo-relative path. A line starting with ! denies, and denies win.
 
-^(dashboard|runner|demo-vault|docs|ios|\.githooks|\.github)/
+^(dashboard|runner|demo-vault|docs|ios|scripts|\.githooks|\.github)/
 ^skills/update-vault/
 ^(models\.json|README\.md|CLAUDE\.md|AGENTS\.md|GLOSSARY\.md|LICENSE|\.gitignore|\.gitattributes|\.env\.example)$
 
