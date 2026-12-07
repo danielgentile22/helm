@@ -5,7 +5,10 @@
     "forbidden_models": ["haiku"],
     "effort": ["low", "medium", "high"],
     "forbidden_effort": ["xhigh", "max"],
-    "why": "Haiku is never used. Effort above high overthinks per step and produces bloated diffs at higher cost. The source video's XHIGH values are out of policy and must not be copied in.",
+    "model_exceptions": {
+      "routines.money": "The one place Haiku runs. The money fetch is two Copilot tool calls per account with no judgment in it, and code copies and checks every number, so the model only has to make the calls. It runs 48 times a day, and Haiku 5.5 takes about a twentieth of Sonnet's usage for the same run: measured 2026-12-07 at about $0.004 a run against $0.078, in API terms. The effort ceiling still applies (ADR 0048)."
+    },
+    "why": "Haiku is never used, except for an entry named in model_exceptions, each with its reason. Effort above high overthinks per step and produces bloated diffs at higher cost. The source video's XHIGH values are out of policy and must not be copied in.",
     "tie_break": "When axes conflict for anything that ships: intelligence, then taste, then cost."
   },
   "defaults": {
@@ -68,10 +71,10 @@
     "money": {
       "project": "helm",
       "does": "Fetches the owner's account balances and their week and month histories from Copilot Money, through headless Claude allowed only Copilot's two account tools, for the Money widget on the phone (GET /api/money).",
-      "model": "sonnet",
+      "model": "haiku",
       "effort": "low",
       "schedule": "every 30m",
-      "why": "Copilot's MCP server admits only approved clients, and Claude is one, so the fetch has to be a Claude run even though nothing in it is a judgment: two tool calls per account. The cheapest setup the policy allows, Sonnet at low, and the numbers are copied from the tool results by code, never retyped by the model, so the reply stays a few dozen tokens. Runs 48 times a day, so cost compounds (docs/money.md, ADR 0046).",
+      "why": "Copilot's MCP server admits only approved clients, and Claude is one, so the fetch has to be a Claude run even though nothing in it is a judgment: two tool calls per account. Haiku at low, under the policy's one model exception, since the numbers are copied from the tool results by code, never retyped by the model, and the run happens 48 times a day (docs/money.md, ADR 0046, ADR 0048).",
       "writes": "~/.helm/money/balances.json on success, ~/.helm/money/attempt.json and ~/.helm/status/money.json every run"
     },
     "doorbook-listings": {

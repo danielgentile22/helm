@@ -146,6 +146,20 @@ class ClaudeRuns(unittest.TestCase):
             with self.assertRaises(ValueError):
                 claude.pass_registry("manual", "job-search", "skills")
 
+    def test_a_model_exception_admits_only_the_entry_it_names(self):
+        data = {"policy": {"forbidden_models": ["haiku"], "forbidden_effort": ["xhigh", "max"],
+                           "model_exceptions": {"routines.fetch": "a plain fetch"}},
+                "routines": {"fetch": {"model": "haiku", "effort": "low"},
+                             "other": {"model": "haiku", "effort": "low"},
+                             "loud": {"model": "haiku", "effort": "max"}}}
+        data["policy"]["model_exceptions"]["routines.loud"] = "still held to the effort ceiling"
+        with mock.patch.object(claude, "_models", lambda: data):
+            self.assertEqual(claude.registry("routines", "fetch"), ("haiku", "low"))
+            with self.assertRaises(ValueError):
+                claude.registry("routines", "other")
+            with self.assertRaises(ValueError):
+                claude.registry("routines", "loud")
+
 
 class Parsing(unittest.TestCase):
     def test_cards_carry_id_title_company_location_and_date(self):

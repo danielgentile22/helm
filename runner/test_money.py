@@ -203,8 +203,7 @@ class ArgvTest(unittest.TestCase):
 
     def test_the_registry_entry_is_inside_the_policy(self) -> None:
         model, effort = money.headless.registry("routines", "money")
-        self.assertNotEqual(model, "haiku")
-        self.assertIn(effort, ("low", "medium", "high"))
+        self.assertEqual((model, effort), ("haiku", "low"))
 
 
 class RoutineTest(unittest.TestCase):

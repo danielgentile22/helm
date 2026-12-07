@@ -31,8 +31,11 @@ def _models() -> dict:
 
 
 def _checked(entry: dict, name: str, policy: dict) -> tuple[str, str]:
+    """The entry's model and effort, or ValueError when the policy forbids either. A forbidden
+    model passes only for an entry named in `policy.model_exceptions` (ADR 0048); there is no
+    exception to the effort ceiling."""
     model, effort = entry["model"], entry["effort"]
-    if model in policy.get("forbidden_models", ()):
+    if model in policy.get("forbidden_models", ()) and name not in policy.get("model_exceptions", {}):
         raise ValueError(f"models.json: {name} names {model}, which the policy forbids")
     if effort in policy.get("forbidden_effort", ()):
         raise ValueError(f"models.json: {name} names effort {effort}, which the policy forbids")

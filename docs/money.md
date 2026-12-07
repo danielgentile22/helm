@@ -109,8 +109,8 @@ more than about two hours old or `lastError` is set.
 
 The `money` routine (`runner/routines/money.sh`, `runner/money_fetch.py`) runs every 30
 minutes under launchd and shows in the Background tab, Pulse and the alerts like every other
-routine, so a broken fetch shows as failing. It runs `claude -p` on Sonnet at low effort
-(`models.json`), loads only Copilot's MCP server, and allows only `get-accounts` and
+routine, so a broken fetch shows as failing. It runs `claude -p` on Haiku at low effort, the
+one exception to helm's Haiku ban (`models.json`, ADR 0048), loads only Copilot's MCP server, and allows only `get-accounts` and
 `get-account-balance-history`. Claude calls the history tool with `ONE_WEEK` and `ONE_MONTH`
 for each account and replies with one line of strict JSON naming the account ids it fetched.
 
@@ -124,10 +124,10 @@ vault.
 
 ### Cost
 
-Measured on 2026-12-07 with 6 accounts: about 36,000 input tokens per run, 60 percent read
-from the prompt cache, and about 2,200 output tokens, which is roughly $0.08 a run at
-Sonnet's API prices, about $3.80 a day and $115 a month at 48 runs a day. On a Claude
-subscription that is plan usage, not a bill. Each extra account adds two small tool results.
+Measured on 2026-12-07 with 6 accounts: about 39,000 input tokens per run, 65 percent read
+from the prompt cache, and about 2,200 output tokens, which is roughly $0.004 a run at Haiku
+5.5's API prices, about $0.20 a day and $6 a month at 48 runs a day. The same run on Sonnet
+was about $0.078. On a Claude subscription that is plan usage, not a bill. Each extra account adds two small tool results.
 `attempt.json` records every run's token counts, so the estimate can be checked.
 
 ## Privacy

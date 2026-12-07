@@ -21,7 +21,8 @@ Life sessions start in the vault, not here. Open this repo only to work on the e
 - **Three homes.** Code here, knowledge in the vault, state in `~/.helm`. Nothing the
   software writes goes in the repo or the vault, except idea notes and routine reports
   the vault owns (ADR 0030).
-- **Never Haiku, never effort above `high`.** `models.json` rejects both.
+- **Never Haiku, never effort above `high`.** `models.json` rejects both. The one Haiku
+  exception is the money fetch, named in its `policy.model_exceptions` (ADR 0048).
 - **Routines are host-portable.** No absolute paths to one machine. Plists are
   generated at install time.
 - **The four departments are hardcoded** (Work, Projects, Chess, Life). That is
