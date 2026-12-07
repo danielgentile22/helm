@@ -1,0 +1,2 @@
+{"app_name":"Compiler","timestamp":"2026-09-18 12:00:00.00 -0400","bug_type":"309","name":"Compiler","incident_id":"00000000-0000-4000-8000-00000000C001"}
+{"exception" : {"type" : "EXC_GUARD"}, "termination" : {"namespace" : "LIBSYSTEM", "indicator" : "Application Triggered Fault"}}

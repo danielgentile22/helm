@@ -104,6 +104,15 @@
       "why": "Coaching from a day's log is a judgment over a short printout, and it is Doorbook's one AI step; the calendar sync and the listings stay plain code. Sonnet at medium is enough for three sentences from a few hundred lines and it runs every work evening, so cost compounds. It runs every evening at 21:00, after the 19:30 end of every work day, and a day off has no knocks and writes nothing. Owned by the doorbook project (scripts/debrief).",
       "writes": "~/.helm/doorbook/debrief.json and ~/.helm/status/doorbook-debrief.json"
     },
+    "crash-watch": {
+      "project": "helm",
+      "does": "Reads this Mac's crash reports for the past week and speaks up only when something is wrong: a kernel panic, a watchdog reset, an unexpected shutdown, a process that crashed five or more times, a crash loop, or a process that newly started crashing. Claude then says in plain words what is crashing, the likely cause and what to try, in Inbox/runs/crash-watch.",
+      "model": "sonnet",
+      "effort": "low",
+      "schedule": "weekly sun 08:00",
+      "why": "The judgement of what counts is plain code over the reports' headers, so a quiet week costs nothing. Reading an exception and a few stack frames into a plain explanation is close to the integrity check's job, and it runs only on a flagged week. Weekly, since the crash dialogs are off and nothing else surfaces crashes, but one bad day is not news.",
+      "writes": "nothing on a clean week but ~/.helm/status/crash-watch.json and the ledger ~/.helm/crash-watch/seen.json; a flagged week also writes Inbox/runs/crash-watch/<day>.md in the vault and commits it"
+    },
     "backup": {
       "project": "helm",
       "does": "Copies the vault (a verified git bundle and a tarball of the working tree) and the state worth keeping to the backup drive. Skips quietly when the drive is absent, and alerts and sends one notification once the last good copy is 14 days old.",

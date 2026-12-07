@@ -18,6 +18,7 @@ runner/
 ├── producers/            capture.py and the four sources it runs, plus idea_edit.py
 ├── jobs/                 the job search: LinkedIn fetch, screen, rank, tailor, report
 ├── hooks/                session_note.py, the three Claude Code session hooks
+├── fixtures/crashes/     fictional crash reports for the crash watch's tests
 └── checks/               deterministic checks the routines call
 
 ~/.helm/
@@ -52,6 +53,7 @@ runner/
 | `integrity-check` | daily 07:00 | sonnet, low | Verifies every router pointer, every wikilink, every repo against its project note, and the dashboard checks and tests. Writes a report only when something is broken |
 | `capture` | every 30 min | none | Refreshes `status/agenda.json` and `status/projects.json` from the deterministic producers. No Claude call |
 | `money` | every 30 min | haiku, low | Runs `money_fetch.py`: one headless Claude run allowed only Copilot Money's `get-accounts` and `get-account-balance-history`, whose tool results are checked in code and written to `~/.helm/money/balances.json` for `GET /api/money`. A failed run keeps the last good file and records its error. `docs/money.md`, ADR 0046 |
+| `crash-watch` | weekly sun 08:00 | sonnet, low | Runs `checks/check_crashes.py` over this Mac's crash reports for the past seven days. Writes a report only when something is wrong: a kernel panic, watchdog reset or unexpected shutdown, a process with five or more crashes, a crash loop, or a process that newly started crashing. Its status says `flagged`, not `fail` (ADR 0050) |
 | `doorbook-listings` | daily 06:30 | none | Runs the doorbook project's `scripts/listings/check.py`: checks the online listing of each house the phone marked for sale and records for sale, under contract, sold or off market. The addresses stay in `~/.helm/doorbook`. ADR 0040 |
 | `doorbook-market` | daily 06:00 | none | Runs the doorbook project's `scripts/market/sweep.py`: reads every listing in the area, for sale, under contract and sold, with agent and brokerage, into `~/.helm/doorbook/market.json`. A site that blocks the request is skipped, not failed. No Claude call. ADR 0040 |
 | `doorbook-debrief` | daily 21:00 | sonnet, medium | Runs the doorbook project's `scripts/debrief/debrief.py`: one headless Claude call with no tools over the latest finished work day's log, writing the debrief the phone's Review tab shows to `~/.helm/doorbook/debrief.json`. A day off writes nothing, and a day already debriefed is skipped without a call. ADR 0040 |
@@ -66,7 +68,8 @@ there are three:
 | `doorbook-test` | at login, restarted if it exits | the doorbook project's `scripts/listings/testservice.py` on loopback 8666, fronted by `tailscale serve` on 8667: Doorbook Test, the second phone app, pulls a copy of the real log and keeps what it sends in `~/.helm/doorbook-test/`, never the real folder. ADR 0040 |
 
 One launchd job per entry under `routines` and `services` in `models.json`, labelled
-`com.helm.<name>`. `daily HH:MM` becomes a `StartCalendarInterval`, `every Nm` becomes
+`com.helm.<name>`. `daily HH:MM` becomes a `StartCalendarInterval`, `weekly <day> HH:MM`
+(`mon` to `sun`) one with a `Weekday`, `every Nm` becomes
 a `StartInterval` with `RunAtLoad`, so a laptop that wakes gets a fresh snapshot
 instead of waiting out the interval, and a service becomes `KeepAlive` with a
 `ThrottleInterval` so a crash loop costs a restart every 15 seconds rather than a
@@ -135,6 +138,41 @@ and only that folder, in the vault; it never pushes.
 
 This is the routine that makes everything else trustworthy. Routers are only
 worth reading if their pointers are real.
+
+## The crash watch
+
+macOS writes a report for every crash to `~/Library/Logs/DiagnosticReports/`, and kernel
+panics and watchdog resets can land in `/Library/Logs/DiagnosticReports/`, read when it is
+readable without sudo. With the crash dialog off, nothing else surfaces them.
+`checks/check_crashes.py` reads both once a week and sorts each report by kind:
+
+- **Always flagged:** a kernel panic, a watchdog reset, an unexpected shutdown.
+- **Counted:** a crash. A process is flagged at 5 or more in the seven days, at 3 or more
+  within an hour (a loop), or at 2 or more when it had none in the four weeks before, judged
+  only once the history reaches back that far.
+- **Not counted:** a slow exit (launchd asked a daemon to quit and killed it when it took too
+  long, `XPC_EXIT_REASON_SIGTERM_TIMEOUT`; on the Mac this was tuned on, three reports in
+  five), a guard fault the process survived (`ExcUserFault_`), and low-memory reports unless 3
+  fall within a day.
+
+The thresholds are constants at the top of the check. Its ledger at
+`~/.helm/crash-watch/seen.json` keeps six weeks of crashes by incident id, so the new-crasher
+rule outlives macOS pruning the folder.
+
+On a flagged week `routines/crash-watch.sh` writes `Inbox/runs/crash-watch/YYYY-MM-DD.md`
+with the check's lines, then asks Claude (Sonnet, low effort, no tools) to read the newest
+report of each distinct crash (exception, application notes, the crashed thread's top
+frames, and where an uncaught exception was thrown) and say what is crashing, how often, the
+likely cause and what to try. The status says `flagged` with the report's path: the card
+turns red and the alert pushes once per report, but no fix session starts, since nothing in
+helm is broken (ADR 0050). A clean week deletes today's report. Either way it commits the
+report folder, and only it, in the vault. A check that breaks writes `fail`.
+
+```sh
+python3 runner/checks/check_crashes.py               # this week's verdict, nothing written
+python3 runner/checks/check_crashes.py --days 30     # a longer look
+launchctl kickstart -k gui/$(id -u)/com.helm.crash-watch
+```
 
 ## Job search
 

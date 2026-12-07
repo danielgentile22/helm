@@ -1,0 +1,18 @@
+{"app_name":"Keel","timestamp":"2026-09-18 10:15:00.00 -0400","app_version":"2.4","bundleID":"com.example.keel","bug_type":"309","os_version":"macOS 26.1 (25B100)","name":"Keel","incident_id":"00000000-0000-4000-8000-00000000A001"}
+{
+  "procName" : "Keel",
+  "exception" : {"type" : "EXC_BREAKPOINT", "signal" : "SIGTRAP", "codes" : "0x0000000000000001, 0x0000000100001234"},
+  "termination" : {"namespace" : "SIGNAL", "indicator" : "Trace/BPT trap: 5", "byProc" : "exc handler"},
+  "asi" : {"libswiftCore.dylib" : ["Keel/Sync.swift:88: Fatal error: Unexpectedly found nil while unwrapping an Optional value"]},
+  "faultingThread" : 0,
+  "threads" : [
+    {"triggered" : true, "frames" : [
+      {"imageIndex" : 1, "symbol" : "_assertionFailure(_:_:file:line:flags:)", "imageOffset" : 100},
+      {"imageIndex" : 0, "symbol" : "SyncEngine.apply(_:)", "imageOffset" : 2000},
+      {"imageIndex" : 0, "imageOffset" : 3000}
+    ]},
+    {"frames" : [{"imageIndex" : 1, "symbol" : "mach_msg2_trap", "imageOffset" : 5}]}
+  ],
+  "usedImages" : [{"name" : "Keel"}, {"name" : "libswiftCore.dylib"}]
+}
+{"trailing" : "some reports carry data after the body"}
