@@ -70,7 +70,7 @@ struct PulseWidgetView: View {
         let circular = family == .accessoryCircular
         PulseWidgetContent(state: entry.state, now: entry.date, circular: circular)
             .containerBackground(for: .widget) {
-                if circular { Color.clear } else { Palette.surface }
+                if circular { Color.clear } else { PulseInk.background }
             }
             // The whole small widget is one tap target. Never Button(intent: OpenURLIntent(...)):
             // in Pidgets that did nothing on device and left the widget unresponsive.

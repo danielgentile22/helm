@@ -14,7 +14,12 @@ final class PulseShotTests: XCTestCase {
         return [
             ("green", .healthy(receivedAt: now.addingTimeInterval(-3 * 60))),
             ("red", .failing(failing, receivedAt: now.addingTimeInterval(-60))),
+            ("red-one", .failing(PulseFailing(names: ["capture"], detail: "exited 1", since: nil, routineNames: ["capture"]),
+                                 receivedAt: now.addingTimeInterval(-60))),
+            ("stale", .stale(last: .init(failing: failing, at: now.addingTimeInterval(-34 * 60)))),
             ("no-answer", .unreachable(timedOut: true, last: .init(failing: nil, at: now.addingTimeInterval(-29 * 60)))),
+            ("rejected", .rejected),
+            ("signed-out", .signedOut),
         ]
     }
 
@@ -44,7 +49,7 @@ final class PulseShotTests: XCTestCase {
         PulseWidgetContent(state: state, now: now, circular: false)
             .padding(16)
             .frame(width: 170, height: 170)
-            .background(Palette.surface)
+            .background(PulseInk.background)
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 

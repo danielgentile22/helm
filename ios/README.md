@@ -38,11 +38,16 @@ Names are percent-encoded. A card name that is not found just opens Background.
 Long-press the Home Screen, tap Edit, then Add Widget, find Helm and add Helm Pulse (small).
 For the Lock Screen, customize the Lock Screen and add the round Helm Pulse.
 
-- **Green**: helm answered just now and nothing is failing.
-- **Red**: something failed (its name, and +N when more do), the token was refused, helm sent
-  a bad answer, or helm did not answer. When it did not answer, the widget shows what it saw
-  last if that was under an hour ago.
-- **Grey**: the app is not signed in yet.
+It is drawn in the Atlas look of the Pidgets widgets: a Didone serif for the state, tracked
+mono caps for labels, a hairline under the header, the Ink palette in dark mode and Paper in
+light. State is carried by words, never by colour alone, so tinted and clear Home Screens read
+the same.
+
+- **All good** (OK): helm answered just now and nothing is failing.
+- **Failing**: how many fail, as a large numeral, with their names. The other red states
+  (STALE, UNREACHABLE, TOKEN, ERROR, LOCKED) say so in the header with one serif line. When
+  helm did not answer, the footer shows what it saw last if that was under an hour ago.
+- **Signed out**: the app is not signed in yet.
 
 It refreshes about every 15 minutes with the app's own token. Tapping it opens Helm, or the
 failing routine or service.
