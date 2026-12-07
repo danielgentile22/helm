@@ -16,6 +16,8 @@
 
 set -u
 ENGINE="$(cd "$(dirname "$0")/../.." && pwd)"
+# The year-long Claude sign-in from .env, for every headless run this job starts.
+. "$ENGINE/runner/claude-token.sh"
 STATUS="${HELM_STATE:-$HOME/.helm}/status/job-search.json"
 mkdir -p "$(dirname "$STATUS")"
 

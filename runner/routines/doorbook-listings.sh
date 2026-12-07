@@ -10,6 +10,8 @@
 
 set -u
 ENGINE="$(cd "$(dirname "$0")/../.." && pwd)"
+# The year-long Claude sign-in from .env, for every headless run this job starts.
+. "$ENGINE/runner/claude-token.sh"
 # Alerts read the status written below, after this run has printed its output, so a
 # fix session's log tail includes this run (ADR 0039, ADR 0041).
 trap 'python3 "$ENGINE/runner/alerts.py"' EXIT

@@ -18,6 +18,8 @@
 
 set -u
 ENGINE="$(cd "$(dirname "$0")/../.." && pwd)"
+# The year-long Claude sign-in from .env, for every headless run this job starts.
+. "$ENGINE/runner/claude-token.sh"
 DAY="$(date +%Y-%m-%d)"
 VAULT="${HELM_VAULT_ROOT:-$HOME/Vault}"
 STATE="${HELM_STATE:-$HOME/.helm}"

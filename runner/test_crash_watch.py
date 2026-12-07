@@ -41,7 +41,8 @@ class CrashWatchTest(unittest.TestCase):
             self.root / n for n in ("home", "vault", "engine", "bin", "state", "crashes"))
         for p in (self.home, self.vault, self.bin, self.crashes):
             p.mkdir()
-        for rel in ("runner/routines/crash-watch.sh", "runner/checks/check_crashes.py", "runner/status.py", "models.json"):
+        for rel in ("runner/routines/crash-watch.sh", "runner/checks/check_crashes.py", "runner/status.py",
+                    "runner/claude-token.sh", "models.json"):
             (self.engine / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ENGINE / rel, self.engine / rel)
         (self.engine / "runner" / "alerts.py").write_text("")

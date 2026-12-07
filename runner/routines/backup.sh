@@ -16,6 +16,8 @@
 
 set -u
 ENGINE="$(cd "$(dirname "$0")/../.." && pwd)"
+# The year-long Claude sign-in from .env, for every headless run this job starts.
+. "$ENGINE/runner/claude-token.sh"
 # Every exit below writes the status first, so alerts read this run's result (ADR 0039).
 trap 'python3 "$ENGINE/runner/alerts.py"' EXIT
 VAULT="${HELM_VAULT_ROOT:-$HOME/Vault}"

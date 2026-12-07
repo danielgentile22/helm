@@ -38,6 +38,7 @@ class IntegrityCheckTest(unittest.TestCase):
             p.mkdir()
         (self.engine / "runner" / "routines").mkdir(parents=True)
         shutil.copy(SCRIPT, self.engine / "runner" / "routines")
+        shutil.copy(SCRIPT.parent.parent / "claude-token.sh", self.engine / "runner")
         (self.engine / "runner" / "checks").mkdir()
         for name in ("check_pointers", "check_links", "check_registry", "check_freshness", "check_service"):
             (self.engine / "runner" / "checks" / f"{name}.py").write_text(CHECK.format(name=name))
