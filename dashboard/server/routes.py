@@ -32,6 +32,7 @@ import auth  # noqa: E402
 import background  # noqa: E402
 import control  # noqa: E402
 import devices  # noqa: E402
+import helm_pulse  # noqa: E402
 import history  # noqa: E402
 import idea_edit  # noqa: E402
 import machine  # noqa: E402
@@ -497,6 +498,12 @@ def machine_usage(request: Request, m: "re.Match[str]") -> Response:
     return json_response(pulse.answer(since))
 
 
+def helm_pulse_route(request: Request, m: "re.Match[str]") -> Response:
+    """Whether every routine and service is healthy, for the Helm Pulse widget (docs/pulse.md).
+    A bearer token over the tailnet, not a passkey: a widget cannot do WebAuthn."""
+    return json_response(helm_pulse.answer())
+
+
 def t3_threads(request: Request, m: "re.Match[str]") -> Response:
     """T3 Code's running, waiting and recently finished threads, read only (ADR 0042)."""
     return json_response(t3.READER.threads())
@@ -512,6 +519,7 @@ ROUTES: tuple[Route, ...] = (
     Route("GET", re.compile(r"^/api/devices$"), "tailnet", devices_tab),
     Route("GET", re.compile(r"^/api/machine/usage$"), "tailnet", machine_usage),
     Route("GET", re.compile(r"^/api/t3/threads$"), "tailnet", t3_threads),
+    Route("GET", re.compile(r"^/api/pulse$"), "token", helm_pulse_route),
     Route("POST", re.compile(r"^/api/ideas$"), "tailnet", idea_add),
     Route("POST", re.compile(r"^/api/ideas/(?P<id>\d{4}-\d\d-\d\d-[a-z0-9-]+)/status$"), "tailnet", idea_status),
     Route("POST", re.compile(r"^/api/ideas/(?P<id>\d{4}-\d\d-\d\d-[a-z0-9-]+)/due$"), "tailnet", idea_due),

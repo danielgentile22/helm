@@ -195,6 +195,7 @@ class RouteTest(unittest.TestCase):
             ("POST", "/api/projects/refresh"),
             ("POST", "/api/routines/capture/run"),
             ("GET", "/api/alerts"),
+            ("GET", "/api/pulse"),
             ("POST", "/api/alerts/routine:backup/dismiss"),
             ("GET", "/api/push/key"),
             ("POST", "/api/push/subscribe"),

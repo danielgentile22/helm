@@ -22,11 +22,13 @@ MAX_BODY = 64 * 1024
 # open: anything that reaches the socket by one of this server's own names, no session needed.
 # Static assets and the passkey ceremony itself, since a phone with no session yet still has
 # to load the page and sign in. tailnet: the same, and over the tailnet a session cookie as
-# well. loopback: only a peer on this machine that dialled a loopback name, ever.
-Reach = Literal["open", "tailnet", "loopback"]
+# well. token: the same, and over the tailnet a bearer token instead of a session, for a
+# client that cannot do WebAuthn (the Helm Pulse widget, docs/pulse.md). loopback: only a
+# peer on this machine that dialled a loopback name, ever.
+Reach = Literal["open", "token", "tailnet", "loopback"]
 Via = Literal["loopback", "tailnet"]
 
-STRICTNESS: dict[Reach, int] = {"open": 0, "tailnet": 1, "loopback": 2}
+STRICTNESS: dict[Reach, int] = {"open": 0, "token": 1, "tailnet": 2, "loopback": 3}
 
 
 @dataclass(frozen=True)
@@ -123,9 +125,11 @@ class Tailnet:
     tailnet and proxies here from 127.0.0.1 to a second loopback listener of its own, so a
     tailnet request is known by the socket it arrived on and its Host must be this name and
     port. `session_ok` is the passkey gate, asked once per tailnet request on a tailnet row;
-    the ceremony that mints a session lives in `auth.py`."""
+    the ceremony that mints a session lives in `auth.py`. `token_ok` is the bearer gate,
+    asked instead on a token row; with none given every bearer is refused."""
     host: str
     session_ok: Callable[[Request], bool]
+    token_ok: Callable[[Request], bool] = lambda request: False
 
 
 def via(request: Request, tailnet: Tailnet | None) -> Via:
@@ -196,6 +200,8 @@ def authorize(request: Request, reach: Reach, tailnet: Tailnet | None) -> Via:
         raise ApiError(403, "forbidden", f"{request.path} is only served on this machine, never over the tailnet")
     if reach == "tailnet" and tailnet is not None and not tailnet.session_ok(request):
         raise ApiError(401, "unauthorized", "sign in with your passkey first")
+    if reach == "token" and tailnet is not None and not tailnet.token_ok(request):
+        raise ApiError(401, "unauthorized", "send Authorization: Bearer with the pulse token")
     return came
 
 

@@ -6,6 +6,8 @@
     python3 dashboard/serve.py --no-build       serve whatever is in dist/ already
     python3 dashboard/serve.py --port 8700      another port
     python3 dashboard/serve.py --enroll         print a one shot link that registers a passkey
+    python3 dashboard/serve.py --pulse-token    print the Helm Pulse widget's URL and token
+    python3 dashboard/serve.py --pulse-token --rotate   replace the token, then print it
 
 This stays the documented way to open the dashboard after `com.helm.dashboard` exists. It
 probes the port for helm's own `/api/health` before doing anything, so running it while the
@@ -137,6 +139,21 @@ def enroll(origin: auth.Origin | None) -> int:
     return 0
 
 
+def pulse_token(origin: auth.Origin | None, rotate: bool) -> int:
+    """The Helm Pulse widget's URL and bearer token (docs/pulse.md). Made on first ask; the
+    running server reads the file per request, so a rotation needs no restart."""
+    import helm_pulse
+    token = helm_pulse.rotate() if rotate else helm_pulse.ensure()
+    if origin is None:
+        print("note: HELM_HOSTNAME is not set, so there is no tailnet door; only loopback answers",
+              file=sys.stderr)
+    url = (origin.url if origin else f"http://127.0.0.1:{DEFAULT_PORT}") + "/api/pulse"
+    print(f"url:   {url}\ntoken: {token}")
+    if rotate:
+        print("rotated: the old token is refused from now on; paste this one into Pidgets")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -144,11 +161,15 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--no-open", action="store_true")
     ap.add_argument("--no-build", action="store_true")
     ap.add_argument("--enroll", action="store_true")
+    ap.add_argument("--pulse-token", action="store_true")
+    ap.add_argument("--rotate", action="store_true", help="with --pulse-token: replace the token")
     args = ap.parse_args(argv)
 
     origin = auth.origin_from_env(common.load_env())
     if args.enroll:
         return enroll(origin)
+    if args.pulse_token:
+        return pulse_token(origin, args.rotate)
 
     url = f"http://{args.host}:{args.port}/"
     if already_serving(args.host, args.port):
