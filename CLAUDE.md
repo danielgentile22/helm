@@ -40,6 +40,7 @@ Life sessions start in the vault, not here. Open this repo only to work on the e
 | `runner/` | Routines, capture producers, the job search, checks, the launchd generator |
 | `skills/` | `update-vault`, the skill that operates a vault |
 | `models.json` | Model and effort per skill and routine, plus the routine schedules |
+| `scripts/check.sh` | The one check: every test suite, by tier and part, for people, hooks and CI |
 | `demo-vault/` | A vault of fictional data |
 | `ios/` | The native iPhone app and its Helm Pulse widget, a client of the dashboard's JSON (ADR 0047) |
 
