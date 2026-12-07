@@ -234,7 +234,7 @@ class StrictnessTest(unittest.TestCase):
         self.assertEqual(self.reach("open", "app"), "app")
         self.assertEqual(self.reach("app", "loopback"), "loopback")
         self.assertEqual([r for r, _ in sorted(app.STRICTNESS.items(), key=lambda kv: kv[1])],
-                         ["open", "token", "app", "tailnet", "loopback"])
+                         ["open", "token", "money", "app", "tailnet", "loopback"])
 
 
 class CommandTest(TokenFiles):

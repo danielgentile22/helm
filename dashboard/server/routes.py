@@ -36,6 +36,7 @@ import helm_pulse  # noqa: E402
 import history  # noqa: E402
 import idea_edit  # noqa: E402
 import machine  # noqa: E402
+import money  # noqa: E402
 import pulse  # noqa: E402
 import push  # noqa: E402
 import refresh  # noqa: E402
@@ -505,6 +506,14 @@ def helm_pulse_route(request: Request, m: "re.Match[str]") -> Response:
     return json_response(helm_pulse.answer())
 
 
+def money_route(request: Request, m: "re.Match[str]") -> Response:
+    """The owner's account balances from the money routine's last good fetch, for the Pidgets
+    Money widget (docs/money.md). The money token over the tailnet and nothing else; 503 with
+    no accounts until the routine has fetched once."""
+    status, body = money.answer()
+    return json_response(body, status)
+
+
 def t3_threads(request: Request, m: "re.Match[str]") -> Response:
     """T3 Code's running, waiting and recently finished threads, read only (ADR 0042)."""
     return json_response(t3.READER.threads())
@@ -515,6 +524,7 @@ def t3_threads(request: Request, m: "re.Match[str]") -> Response:
 # `tailnet`, passkey only: the desk is a web page the app does not draw, the threads feed
 # carries personal thread titles, and the push rows exist for the web page's service
 # worker. `/api/pulse` takes the pulse token or the app token (ADR 0044, ADR 0045).
+# `/api/money` takes the money token alone (ADR 0046).
 ROUTES: tuple[Route, ...] = (
     Route("GET", re.compile(r"^/api/health$"), "app", health),
     Route("GET", re.compile(r"^/api/projects$"), "app", projects_list),
@@ -526,6 +536,7 @@ ROUTES: tuple[Route, ...] = (
     Route("GET", re.compile(r"^/api/machine/usage$"), "tailnet", machine_usage),
     Route("GET", re.compile(r"^/api/t3/threads$"), "tailnet", t3_threads),
     Route("GET", re.compile(r"^/api/pulse$"), "token", helm_pulse_route),
+    Route("GET", re.compile(r"^/api/money$"), "money", money_route),
     Route("POST", re.compile(r"^/api/ideas$"), "app", idea_add),
     Route("POST", re.compile(r"^/api/ideas/(?P<id>\d{4}-\d\d-\d\d-[a-z0-9-]+)/status$"), "app", idea_status),
     Route("POST", re.compile(r"^/api/ideas/(?P<id>\d{4}-\d\d-\d\d-[a-z0-9-]+)/due$"), "app", idea_due),

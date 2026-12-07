@@ -8,6 +8,8 @@
     python3 dashboard/serve.py --enroll         print a one shot link that registers a passkey
     python3 dashboard/serve.py --pulse-token    print the Helm Pulse widget's URL and token
     python3 dashboard/serve.py --pulse-token --rotate   replace the token, then print it
+    python3 dashboard/serve.py --money-token    print the Money widget's URL and token
+    python3 dashboard/serve.py --money-token --rotate   replace the money token, then print it
     python3 dashboard/serve.py --app-token      copy the Helm app's setup text to the clipboard
     python3 dashboard/serve.py --app-token --rotate     replace the app token, then copy it
 
@@ -157,6 +159,21 @@ def pulse_token(origin: auth.Origin | None, rotate: bool) -> int:
     return 0
 
 
+def money_token(origin: auth.Origin | None, rotate: bool) -> int:
+    """The Pidgets Money widget's URL and bearer token (docs/money.md). Made on first ask; the
+    running server reads the file per request, so a rotation needs no restart."""
+    import money
+    token = money.rotate() if rotate else money.ensure()
+    if origin is None:
+        print("note: HELM_HOSTNAME is not set, so there is no tailnet door; only loopback answers",
+              file=sys.stderr)
+    url = (origin.url if origin else f"http://127.0.0.1:{DEFAULT_PORT}") + "/api/money"
+    print(f"url:   {url}\ntoken: {token}")
+    if rotate:
+        print("rotated: the old token is refused from now on; paste this one into Pidgets")
+    return 0
+
+
 def app_token(origin: auth.Origin | None, rotate: bool) -> int:
     """The Helm app's setup text (ADR 0045): the tailnet door's origin on line 1, the app
     token on line 2, copied to the clipboard and never printed, so the token stays out of
@@ -193,10 +210,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--enroll", action="store_true")
     ap.add_argument("--pulse-token", action="store_true")
     ap.add_argument("--app-token", action="store_true")
-    ap.add_argument("--rotate", action="store_true", help="with --pulse-token or --app-token: replace the token")
+    ap.add_argument("--money-token", action="store_true")
+    ap.add_argument("--rotate", action="store_true",
+                    help="with --pulse-token, --app-token or --money-token: replace the token")
     args = ap.parse_args(argv)
-    if args.pulse_token and args.app_token:
-        ap.error("--pulse-token and --app-token are two different tokens; ask for one at a time")
+    if args.pulse_token + args.app_token + args.money_token > 1:
+        ap.error("--pulse-token, --app-token and --money-token are different tokens; ask for one at a time")
 
     origin = auth.origin_from_env(common.load_env())
     if args.enroll:
@@ -205,6 +224,8 @@ def main(argv: list[str]) -> int:
         return pulse_token(origin, args.rotate)
     if args.app_token:
         return app_token(origin, args.rotate)
+    if args.money_token:
+        return money_token(origin, args.rotate)
 
     url = f"http://{args.host}:{args.port}/"
     if already_serving(args.host, args.port):

@@ -1,10 +1,10 @@
 """A bearer token kept in one file under `~/.helm`, for a client that cannot do WebAuthn.
 
-Two use it: the Helm Pulse widget's token (`helm_pulse.py`, ADR 0044) and the Helm app's
-device token (`app_token.py`, ADR 0045). Each passes its own path, so neither token opens
-the other's rows. The file is read on every request, so a rotation retires the old token at
-once with no restart, and a missing or empty file refuses every bearer: the gate fails
-closed.
+Three use it: the Helm Pulse widget's token (`helm_pulse.py`, ADR 0044), the Helm app's
+device token (`app_token.py`, ADR 0045) and the Money widget's token (`money.py`, ADR 0046).
+Each passes its own path, so no token opens another's rows. The file is read on every
+request, so a rotation retires the old token at once with no restart, and a missing or empty
+file refuses every bearer: the gate fails closed.
 
 The token is 32 random bytes, base64url, in a file of mode 0600 inside a directory of mode
 0700. It is written to a temporary file of its own, opened 0600 from the start in the same

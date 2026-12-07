@@ -143,7 +143,7 @@ class RouteTest(unittest.TestCase):
                             ("/api/health", "app"), ("/api/projects", "app"),
                             ("/api/projects/keel", "app"), ("/api/ideas", "app"),
                             ("/api/background", "app"), ("/api/devices", "app"),
-                            ("/api/pulse", "token"), ("/api/push/key", "tailnet"),
+                            ("/api/pulse", "token"), ("/api/money", "money"), ("/api/push/key", "tailnet"),
                             ("/api/nothing", "loopback")):
             with self.subTest(path=path):
                 self.assertEqual(app.reach_of(request("GET", path), routes.ROUTES), reach)
@@ -198,6 +198,7 @@ class RouteTest(unittest.TestCase):
             ("POST", "/api/routines/capture/run"),
             ("GET", "/api/alerts"),
             ("GET", "/api/pulse"),
+            ("GET", "/api/money"),
             ("POST", "/api/alerts/routine:backup/dismiss"),
             ("GET", "/api/push/key"),
             ("POST", "/api/push/subscribe"),
