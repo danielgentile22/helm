@@ -13,7 +13,7 @@
 #   engine     the Python suites under runner/, runner/producers and runner/jobs
 #   dashboard  the dashboard: svelte-check, the node tests and the server's Python suite,
 #              plus a production build into a throwaway folder in the full tier
-#   ios        the iPhone app and its widget: xcodegen, then its tests on a simulator (macOS)
+#   ios        the iPhone app and its widget, through the shared iOS check stage (macOS)
 # With no --part: guard, engine and dashboard, and ios too in the full tier on a Mac with Xcode.
 #
 # The Python suites run with HELM_STATE and HELM_VAULT_ROOT in a temporary folder, so a
@@ -93,11 +93,14 @@ dashboard_node() { npm_ready && npm --prefix dashboard test --silent; }
 # The production build, into a throwaway folder so the dist/ the server is serving is untouched.
 dashboard_build() { npm_ready && (cd dashboard && npx --no-install vite build --logLevel warn --outDir "$scratch/dist" --emptyOutDir); }
 
+# The shared iOS check stage (~/Projects/skills/scripts/ios/ADOPTION.md), set up by
+# ios/ios.conf: preflight, xcodegen, then build-for-testing and the tests on the pinned
+# simulator. --fast passes through and skips UI test targets.
 ios_check() {
-	command -v xcodegen >/dev/null || { echo "xcodegen is not installed (brew install xcodegen)"; return 1; }
-	(cd ios && xcodegen generate --quiet && xcodebuild -project Helm.xcodeproj -scheme Helm \
-		-destination "platform=iOS Simulator,name=${HELM_IOS_SIMULATOR:-iPhone 18 Pro Max}" \
-		-derivedDataPath build/dd -quiet test)
+	local shared="$HOME/Projects/skills/scripts/ios/check.sh" args=()
+	[ -x "$shared" ] || { echo "the shared iOS check is not at $shared (clone the skills repo)"; return 1; }
+	[ $fast = 1 ] && args=(--fast)
+	(cd ios && "$shared" ${args[@]+"${args[@]}"})
 }
 
 start=$SECONDS

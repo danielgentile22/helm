@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- scripts/testflight.sh fills the placeholders from Local.xcconfig and .env into
-     build/ExportOptions.plist at ship time. Never commit a filled copy. -->
+<!-- The shared ship fills the $(NAME) tokens at ship time: the team and bundle prefix from
+     the build settings (Local.xcconfig), the certificate from ~/.appstoreconnect/signing.env.
+     The filled copy goes to build/ios-ship/ and is never committed. -->
 <plist version="1.0">
 <dict>
 	<key>destination</key>
@@ -10,17 +11,17 @@
 	<string>app-store-connect</string>
 	<key>provisioningProfiles</key>
 	<dict>
-		<key>__BUNDLE_PREFIX__.helm</key>
+		<key>$(HELM_BUNDLE_PREFIX).helm</key>
 		<string>Helm App Store</string>
-		<key>__BUNDLE_PREFIX__.helm.widgets</key>
+		<key>$(HELM_BUNDLE_PREFIX).helm.widgets</key>
 		<string>Helm Widgets App Store</string>
 	</dict>
 	<key>signingCertificate</key>
-	<string>__CERTIFICATE_SHA1__</string>
+	<string>$(SIGNING_CERTIFICATE_SHA1)</string>
 	<key>signingStyle</key>
 	<string>manual</string>
 	<key>teamID</key>
-	<string>__TEAM_ID__</string>
+	<string>$(DEVELOPMENT_TEAM)</string>
 	<key>testFlightInternalTestingOnly</key>
 	<true/>
 	<key>manageAppVersionAndBuildNumber</key>

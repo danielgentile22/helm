@@ -57,27 +57,29 @@ Life sessions start in the vault, not here. Open this repo only to work on the e
 - Deploys refuse on a failed check: `npm run build` (and so `serve.py`), the routine
   installer and `ios/scripts/testflight.sh` each run their part first.
 - Against the demo vault: `HELM_VAULT_ROOT=demo-vault python3 runner/producers/capture.py --print`.
-- iOS, from `ios/` (macOS only, not in CI): `xcodegen generate` after adding or removing
-  files, then `xcodebuild -project Helm.xcodeproj -scheme Helm -destination 'platform=iOS
-  Simulator,name=iPhone 18 Pro Max' -derivedDataPath build/dd test` (`build` to build).
-  `scripts/testflight.sh --no-upload` proves the archive and export.
+- iOS (macOS only): `scripts/check.sh --part ios` runs the shared check stage in
+  `~/Projects/skills/scripts/ios/` with `ios/ios.conf`: xcodegen, then the tests on the
+  pinned simulator. `ios/scripts/testflight.sh --dry-run` proves the credentials and the
+  plan, `--no-upload` the archive and export. `ios/Helm.xcodeproj` is generated from
+  `project.yml` and never committed, so run `xcodegen generate` before any hand build.
 
 ## The iOS app
 
 `ios/README.md` holds the app's full behavior rules and gotchas; read them before
 changing `ios/`. The essentials:
 
-- **No identifiers in the repo.** The team, bundle prefix, App Store app id, TestFlight
-  group, key ids and signing values live only in the ignored `ios/Local.xcconfig` and
-  `ios/.env`. Bundle ids are `$(HELM_BUNDLE_PREFIX).helm` and `.helm.widgets`; the keychain
-  group reaches Swift through the `HelmKeychainGroup` Info.plist key, never a literal.
-  Grep `Helm.xcodeproj` after `xcodegen generate`.
+- **No identifiers in the repo.** The team and bundle prefix live only in the ignored
+  `ios/Local.xcconfig`; the App Store key and signing values in `~/.appstoreconnect/`;
+  the TestFlight group's name nowhere in `ios.conf`. Bundle ids are
+  `$(HELM_BUNDLE_PREFIX).helm` and `.helm.widgets`; the keychain group reaches Swift
+  through the `HelmKeychainGroup` Info.plist key, never a literal.
 - **The app never changes helm.** Its contract is the server's JSON
   (`dashboard/README.md`, `docs/pulse.md`); a server change is its own engine commit.
 - **The token is a secret**, kept in one shared keychain item with the base URL, never
   logged, shown or put in a URL. Only "item not found" is signed out.
 - **The widget kind `HelmPulse` never changes once shipped.**
 - **Ship every app change to TestFlight** with `ios/scripts/testflight.sh` once the app
-  record exists: it needs `main`, a clean `ios/`, and `ios/` pushed to `origin/main`.
+  record exists. It wraps the shared ship (`ADOPTION.md` beside it): it needs `main` with
+  `ios/` clean and pushed, runs the iOS check first, and tags `ios-v<version>+<build>`.
 - The debug sign-in stays inside `#if DEBUG`. Never add a capability that needs portal
   setup (App Groups, iCloud containers) without saying it needs a manual step.
