@@ -8,6 +8,8 @@
     python3 dashboard/serve.py --enroll         print a one shot link that registers a passkey
     python3 dashboard/serve.py --pulse-token    print the Helm Pulse widget's URL and token
     python3 dashboard/serve.py --pulse-token --rotate   replace the token, then print it
+    python3 dashboard/serve.py --app-token      copy the Helm app's setup text to the clipboard
+    python3 dashboard/serve.py --app-token --rotate     replace the app token, then copy it
 
 This stays the documented way to open the dashboard after `com.helm.dashboard` exists. It
 probes the port for helm's own `/api/health` before doing anything, so running it while the
@@ -17,7 +19,8 @@ agent never fights a hand started server.
 Reach: every socket is loopback only, always. With `HELM_HOSTNAME` set in `.env` a second
 loopback listener opens on `HELM_TAILNET_LOCAL_PORT`, `tailscale serve` fronts that one on
 the tailnet, and every request on it is a tailnet request that needs a passkey session
-(ADR 0016, ADR 0025). Binding `--host` to anything but 127.0.0.1 gets a 403 per request.
+(ADR 0016, ADR 0025), or for the Helm app's rows the app token (ADR 0045). Binding `--host`
+to anything but 127.0.0.1 gets a 403 per request.
 
 Node is a build time tool only. Nothing here names one machine: every path comes from this
 file and from `common.ENGINE`.
@@ -154,6 +157,32 @@ def pulse_token(origin: auth.Origin | None, rotate: bool) -> int:
     return 0
 
 
+def app_token(origin: auth.Origin | None, rotate: bool) -> int:
+    """The Helm app's setup text (ADR 0045): the tailnet door's origin on line 1, the app
+    token on line 2, copied to the clipboard and never printed, so the token stays out of
+    the terminal's scrollback and out of any transcript of it. Made on first ask; the
+    running server reads the file per request, so a rotation needs no restart."""
+    import app_token as tokens
+    if origin is None:
+        sys.exit("dashboard: set HELM_HOSTNAME in .env first; the app reaches the dashboard through "
+                 "the tailnet door, and there is none")
+    token = tokens.rotate() if rotate else tokens.ensure()
+    print(f"url:    {origin.url}")
+    print(f"token:  {len(token)} characters, in {tokens.TOKEN}" + (" (new; the old one is refused from now on)"
+                                                                  if rotate else ""))
+    try:
+        copied = subprocess.run(["pbcopy"], input=f"{origin.url}\n{token}".encode(), check=False,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    except OSError:
+        copied = False
+    if not copied:
+        print(f"dashboard: could not copy the setup text with pbcopy. Read {tokens.TOKEN} directly in "
+              "your own terminal, and type the url above on the line before it", file=sys.stderr)
+        return 1
+    print("the setup text (url, then token) is on the clipboard; paste it into the Helm app")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -162,14 +191,19 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--no-build", action="store_true")
     ap.add_argument("--enroll", action="store_true")
     ap.add_argument("--pulse-token", action="store_true")
-    ap.add_argument("--rotate", action="store_true", help="with --pulse-token: replace the token")
+    ap.add_argument("--app-token", action="store_true")
+    ap.add_argument("--rotate", action="store_true", help="with --pulse-token or --app-token: replace the token")
     args = ap.parse_args(argv)
+    if args.pulse_token and args.app_token:
+        ap.error("--pulse-token and --app-token are two different tokens; ask for one at a time")
 
     origin = auth.origin_from_env(common.load_env())
     if args.enroll:
         return enroll(origin)
     if args.pulse_token:
         return pulse_token(origin, args.rotate)
+    if args.app_token:
+        return app_token(origin, args.rotate)
 
     url = f"http://{args.host}:{args.port}/"
     if already_serving(args.host, args.port):

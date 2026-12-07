@@ -135,13 +135,15 @@ class RouteTest(unittest.TestCase):
                 self.assertEqual(out.body, (DIST / path.lstrip("/")).read_bytes())
 
     def test_reach_is_the_strictest_row_and_an_unrouted_path_is_loopback(self) -> None:
-        """The page and its assets are open so a phone can sign in; the health read is
-        tailnet; and a path no row claims gets the strictest reach of all, so a stray file can
-        never be reached from the tailnet by accident."""
+        """The page and its assets are open so a phone can sign in; the tabs' reads are
+        app (a passkey session or the app token, ADR 0045); the push key is tailnet; and a
+        path no row claims gets the strictest reach of all, so a stray file can never be
+        reached from the tailnet by accident."""
         for path, reach in (("/icon.svg", "open"), ("/manifest.webmanifest", "open"), ("/", "open"),
-                            ("/api/health", "tailnet"), ("/api/projects", "tailnet"),
-                            ("/api/projects/keel", "tailnet"), ("/api/ideas", "tailnet"),
-                            ("/api/background", "tailnet"), ("/api/devices", "tailnet"),
+                            ("/api/health", "app"), ("/api/projects", "app"),
+                            ("/api/projects/keel", "app"), ("/api/ideas", "app"),
+                            ("/api/background", "app"), ("/api/devices", "app"),
+                            ("/api/pulse", "token"), ("/api/push/key", "tailnet"),
                             ("/api/nothing", "loopback")):
             with self.subTest(path=path):
                 self.assertEqual(app.reach_of(request("GET", path), routes.ROUTES), reach)

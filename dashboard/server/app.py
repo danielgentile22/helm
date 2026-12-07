@@ -21,14 +21,20 @@ MAX_BODY = 64 * 1024
 
 # open: anything that reaches the socket by one of this server's own names, no session needed.
 # Static assets and the passkey ceremony itself, since a phone with no session yet still has
-# to load the page and sign in. tailnet: the same, and over the tailnet a session cookie as
-# well. token: the same, and over the tailnet a bearer token instead of a session, for a
-# client that cannot do WebAuthn (the Helm Pulse widget, docs/pulse.md). loopback: only a
-# peer on this machine that dialled a loopback name, ever.
-Reach = Literal["open", "token", "tailnet", "loopback"]
+# to load the page and sign in. token: the same, and over the tailnet a bearer token instead
+# of a session, the pulse token or the app token, for a widget that cannot do WebAuthn (Helm
+# Pulse, docs/pulse.md, ADR 0044 and 0045). app: the same, and over the tailnet a passkey
+# session or the app token, for the four tabs a native app reads and writes (ADR 0045).
+# tailnet: the same, and over the tailnet a passkey session and nothing else. loopback: only
+# a peer on this machine that dialled a loopback name, ever.
+Reach = Literal["open", "token", "app", "tailnet", "loopback"]
 Via = Literal["loopback", "tailnet"]
 
-STRICTNESS: dict[Reach, int] = {"open": 0, "token": 1, "tailnet": 2, "loopback": 3}
+# Each step up accepts fewer credentials than the one below it, with one exception: `token`
+# and `app` each take one the other refuses (the pulse token, a passkey session). `app` sits
+# above, so a path that ever carried both would refuse the pulse token rather than let it
+# into an `app` row.
+STRICTNESS: dict[Reach, int] = {"open": 0, "token": 1, "app": 2, "tailnet": 3, "loopback": 4}
 
 
 @dataclass(frozen=True)
@@ -124,12 +130,14 @@ class Tailnet:
     """The one other name this server answers to. `tailscale serve` terminates TLS on the
     tailnet and proxies here from 127.0.0.1 to a second loopback listener of its own, so a
     tailnet request is known by the socket it arrived on and its Host must be this name and
-    port. `session_ok` is the passkey gate, asked once per tailnet request on a tailnet row;
-    the ceremony that mints a session lives in `auth.py`. `token_ok` is the bearer gate,
-    asked instead on a token row; with none given every bearer is refused."""
+    port. `session_ok` is the passkey gate, asked once per tailnet request on a tailnet or app
+    row; the ceremony that mints a session lives in `auth.py`. `token_ok` is the pulse token's
+    bearer gate and `app_token_ok` the app token's: a token row takes either, an app row takes
+    a session or the app token. A gate not given refuses every bearer it would judge."""
     host: str
     session_ok: Callable[[Request], bool]
     token_ok: Callable[[Request], bool] = lambda request: False
+    app_token_ok: Callable[[Request], bool] = lambda request: False
 
 
 def via(request: Request, tailnet: Tailnet | None) -> Via:
@@ -171,7 +179,9 @@ def refuse_cross_site(request: Request, tailnet: Tailnet | None) -> None:
     it, so a page open in the desktop browser cannot write through the loopback door, where
     no session is asked. The dashboard's own page sends its own origin, which is one
     of this server's names, and passes. GET and HEAD are left alone: reads are already
-    same-origin by the browser's own rules."""
+    same-origin by the browser's own rules. A native app sends neither header, so its bearer
+    writes pass here and are judged by the token alone; a browser cannot send that header
+    cross-site at all without a CORS preflight this server never grants."""
     if request.method in ("GET", "HEAD"):
         return
     origin = request.header("origin")
@@ -189,18 +199,24 @@ def authorize(request: Request, reach: Reach, tailnet: Tailnet | None) -> Via:
     """The one gate, first statement of `dispatch`, so a route written today is already
     behind it (ADR 0016). A `loopback` row never graduates, whatever is turned on around it:
     this function keeps refusing the tailnet door for those rows. A `tailnet` row over the
-    tailnet needs a session the passkey ceremony minted; over loopback it needs nothing, the
-    desktop is the machine the files are on. A write from another site is refused on either
-    door before any of that."""
+    tailnet needs a session the passkey ceremony minted, an `app` row that or the app token,
+    and a `token` row the pulse token or the app token; over loopback none of them needs
+    anything, the desktop is the machine the files are on. A write from another site is
+    refused on either door before any of that."""
     came = via(request, tailnet)
     refuse_cross_site(request, tailnet)
     if came == "loopback":
         return came
     if reach == "loopback":
         raise ApiError(403, "forbidden", f"{request.path} is only served on this machine, never over the tailnet")
-    if reach == "tailnet" and tailnet is not None and not tailnet.session_ok(request):
+    if tailnet is None:
+        return came
+    if reach == "tailnet" and not tailnet.session_ok(request):
         raise ApiError(401, "unauthorized", "sign in with your passkey first")
-    if reach == "token" and tailnet is not None and not tailnet.token_ok(request):
+    if reach == "app" and not (tailnet.session_ok(request) or tailnet.app_token_ok(request)):
+        raise ApiError(401, "unauthorized", "sign in with your passkey first, or send Authorization: Bearer "
+                                            "with the app token")
+    if reach == "token" and not (tailnet.token_ok(request) or tailnet.app_token_ok(request)):
         raise ApiError(401, "unauthorized", "send Authorization: Bearer with the pulse token")
     return came
 

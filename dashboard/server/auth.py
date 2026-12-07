@@ -321,8 +321,10 @@ def routes(origin: Origin) -> tuple[Route, ...]:
 
 
 def tailnet_for(origin: Origin) -> Tailnet:
+    import app_token  # here, not at the top, like helm_pulse
     import helm_pulse  # here, not at the top: helm_pulse reaches the runner, which auth's tests do not need
-    return Tailnet(host=origin.host_header.lower(), session_ok=session_ok, token_ok=helm_pulse.token_ok)
+    return Tailnet(host=origin.host_header.lower(), session_ok=session_ok, token_ok=helm_pulse.token_ok,
+                   app_token_ok=app_token.token_ok)
 
 
 def origin_from_env(env: dict[str, str]) -> Origin | None:

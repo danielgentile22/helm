@@ -500,7 +500,8 @@ def machine_usage(request: Request, m: "re.Match[str]") -> Response:
 
 def helm_pulse_route(request: Request, m: "re.Match[str]") -> Response:
     """Whether every routine and service is healthy, for the Helm Pulse widget (docs/pulse.md).
-    A bearer token over the tailnet, not a passkey: a widget cannot do WebAuthn."""
+    A bearer token over the tailnet, the pulse token or the app token, not a passkey: a widget
+    cannot do WebAuthn."""
     return json_response(helm_pulse.answer())
 
 
@@ -509,26 +510,30 @@ def t3_threads(request: Request, m: "re.Match[str]") -> Response:
     return json_response(t3.READER.threads())
 
 
+# `app` rows take a passkey session or the Helm app's token over the tailnet (ADR 0045): the
+# four tabs' reads and writes. The web push rows stay `tailnet`, passkey only, because they
+# exist for the web page's service worker. `/api/pulse` takes the pulse token or the app
+# token (ADR 0044, ADR 0045).
 ROUTES: tuple[Route, ...] = (
-    Route("GET", re.compile(r"^/api/health$"), "tailnet", health),
-    Route("GET", re.compile(r"^/api/projects$"), "tailnet", projects_list),
-    Route("GET", re.compile(r"^/api/projects/(?P<slug>[a-z0-9-]+)$"), "tailnet", project_detail),
-    Route("POST", re.compile(r"^/api/projects/refresh$"), "tailnet", projects_refresh),
-    Route("GET", re.compile(r"^/api/ideas$"), "tailnet", ideas_list),
-    Route("GET", re.compile(r"^/api/background$"), "tailnet", background_tab),
-    Route("GET", re.compile(r"^/api/devices$"), "tailnet", devices_tab),
-    Route("GET", re.compile(r"^/api/machine/usage$"), "tailnet", machine_usage),
-    Route("GET", re.compile(r"^/api/t3/threads$"), "tailnet", t3_threads),
+    Route("GET", re.compile(r"^/api/health$"), "app", health),
+    Route("GET", re.compile(r"^/api/projects$"), "app", projects_list),
+    Route("GET", re.compile(r"^/api/projects/(?P<slug>[a-z0-9-]+)$"), "app", project_detail),
+    Route("POST", re.compile(r"^/api/projects/refresh$"), "app", projects_refresh),
+    Route("GET", re.compile(r"^/api/ideas$"), "app", ideas_list),
+    Route("GET", re.compile(r"^/api/background$"), "app", background_tab),
+    Route("GET", re.compile(r"^/api/devices$"), "app", devices_tab),
+    Route("GET", re.compile(r"^/api/machine/usage$"), "app", machine_usage),
+    Route("GET", re.compile(r"^/api/t3/threads$"), "app", t3_threads),
     Route("GET", re.compile(r"^/api/pulse$"), "token", helm_pulse_route),
-    Route("POST", re.compile(r"^/api/ideas$"), "tailnet", idea_add),
-    Route("POST", re.compile(r"^/api/ideas/(?P<id>\d{4}-\d\d-\d\d-[a-z0-9-]+)/status$"), "tailnet", idea_status),
-    Route("POST", re.compile(r"^/api/ideas/(?P<id>\d{4}-\d\d-\d\d-[a-z0-9-]+)/due$"), "tailnet", idea_due),
-    Route("POST", re.compile(r"^/api/ideas/(?P<id>\d{4}-\d\d-\d\d-[a-z0-9-]+)/promote$"), "tailnet", idea_promote),
-    Route("POST", re.compile(r"^/api/ideas/(?P<id>\d{4}-\d\d-\d\d-[a-z0-9-]+)/edit$"), "tailnet", idea_change),
-    Route("POST", re.compile(r"^/api/routines/(?P<name>[a-z0-9-]+)/(?P<action>run|pause|resume)$"), "tailnet",
+    Route("POST", re.compile(r"^/api/ideas$"), "app", idea_add),
+    Route("POST", re.compile(r"^/api/ideas/(?P<id>\d{4}-\d\d-\d\d-[a-z0-9-]+)/status$"), "app", idea_status),
+    Route("POST", re.compile(r"^/api/ideas/(?P<id>\d{4}-\d\d-\d\d-[a-z0-9-]+)/due$"), "app", idea_due),
+    Route("POST", re.compile(r"^/api/ideas/(?P<id>\d{4}-\d\d-\d\d-[a-z0-9-]+)/promote$"), "app", idea_promote),
+    Route("POST", re.compile(r"^/api/ideas/(?P<id>\d{4}-\d\d-\d\d-[a-z0-9-]+)/edit$"), "app", idea_change),
+    Route("POST", re.compile(r"^/api/routines/(?P<name>[a-z0-9-]+)/(?P<action>run|pause|resume)$"), "app",
           routine_action),
-    Route("GET", re.compile(r"^/api/alerts$"), "tailnet", alerts_list),
-    Route("POST", re.compile(r"^/api/alerts/(?P<key>[^/]+)/dismiss$"), "tailnet", alert_dismiss),
+    Route("GET", re.compile(r"^/api/alerts$"), "app", alerts_list),
+    Route("POST", re.compile(r"^/api/alerts/(?P<key>[^/]+)/dismiss$"), "app", alert_dismiss),
     Route("GET", re.compile(r"^/api/push/key$"), "tailnet", push_key),
     Route("POST", re.compile(r"^/api/push/subscribe$"), "tailnet", push_subscribe),
     Route("POST", re.compile(r"^/api/push/unsubscribe$"), "tailnet", push_unsubscribe),

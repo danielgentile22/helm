@@ -300,10 +300,10 @@ class UsageTest(unittest.TestCase):
 
 
 class ReachTest(unittest.TestCase):
-    def test_both_desk_reads_are_tailnet_rows(self) -> None:
+    def test_both_desk_reads_are_app_rows(self) -> None:
         for path in ("/api/machine/usage", "/api/t3/threads"):
             request = app.Request(method="GET", path=path, headers={}, body=b"", peer="127.0.0.1", port=8642)
-            self.assertEqual(app.reach_of(request, routes.ROUTES), "tailnet")
+            self.assertEqual(app.reach_of(request, routes.ROUTES), "app")
 
 
 if __name__ == "__main__":

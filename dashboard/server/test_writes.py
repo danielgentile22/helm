@@ -570,10 +570,12 @@ class GateTest(WriteTest):
         for row in rows:
             self.assertTrue([p for p in self.WRITES + self.LOOPBACK_WRITES if row.pattern.match(p)],
                             row.pattern.pattern)
-        for paths, reach in ((self.WRITES, "tailnet"), (self.LOOPBACK_WRITES, "loopback")):
+        # The push writes are the web page's service worker's, so passkey only (ADR 0045).
+        push = {"/api/push/subscribe", "/api/push/unsubscribe"}
+        for paths, reach in ((self.WRITES, "app"), (self.LOOPBACK_WRITES, "loopback")):
             for path in paths:
                 self.assertEqual(app.reach_of(app.Request("POST", path, {}, b"", "127.0.0.1", 8642), routes.ROUTES),
-                                 reach)
+                                 "tailnet" if path in push else reach)
 
     def test_a_foreign_origin_or_a_cross_site_fetch_writes_nothing(self) -> None:
         before = (self.notes(), self.subjects())
