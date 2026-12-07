@@ -1,0 +1,515 @@
+{
+ "_comment": "A fictional GitHub account for runner/test_check_ci.py, read at 2026-11-10T12:00:00Z. Each key under api is a path check_ci.py asks gh for; an answer with _status is that HTTP error. Every other path answers 404.",
+ "now": "2026-11-10T12:00:00Z",
+ "login": "jordan",
+ "repos": [
+  {
+   "nameWithOwner": "jordan/compiler",
+   "isArchived": false,
+   "isFork": false,
+   "defaultBranchRef": {
+    "name": "main"
+   }
+  },
+  {
+   "nameWithOwner": "jordan/keel",
+   "isArchived": false,
+   "isFork": false,
+   "defaultBranchRef": {
+    "name": "trunk"
+   }
+  },
+  {
+   "nameWithOwner": "jordan/priya-site",
+   "isArchived": false,
+   "isFork": false,
+   "defaultBranchRef": {
+    "name": "main"
+   }
+  },
+  {
+   "nameWithOwner": "jordan/notes",
+   "isArchived": false,
+   "isFork": false,
+   "defaultBranchRef": {
+    "name": "main"
+   }
+  },
+  {
+   "nameWithOwner": "jordan/lisbon-trip",
+   "isArchived": true,
+   "isFork": false,
+   "defaultBranchRef": {
+    "name": "main"
+   }
+  },
+  {
+   "nameWithOwner": "jordan/forked-tool",
+   "isArchived": false,
+   "isFork": true,
+   "defaultBranchRef": {
+    "name": "main"
+   }
+  }
+ ],
+ "api": {
+  "repos/jordan/compiler/actions/workflows?per_page=100": {
+   "total_count": 4,
+   "workflows": [
+    {
+     "id": 11,
+     "name": "CI",
+     "path": ".github/workflows/ci.yml",
+     "state": "active",
+     "created_at": "2026-01-02T10:00:00Z"
+    },
+    {
+     "id": 12,
+     "name": "Nightly",
+     "path": ".github/workflows/nightly.yml",
+     "state": "active",
+     "created_at": "2026-01-02T10:00:00Z"
+    },
+    {
+     "id": 13,
+     "name": "Old sweep",
+     "path": ".github/workflows/sweep.yml",
+     "state": "disabled_inactivity",
+     "created_at": "2025-03-01T10:00:00Z"
+    },
+    {
+     "id": 14,
+     "name": "Dependabot Updates",
+     "path": "dynamic/dependabot/dependabot-updates",
+     "state": "active",
+     "created_at": "2026-02-01T10:00:00Z"
+    }
+   ]
+  },
+  "repos/jordan/compiler/actions/workflows/11/runs?branch=main&per_page=5&exclude_pull_requests=true": {
+   "workflow_runs": [
+    {
+     "id": 101,
+     "workflow_id": 11,
+     "status": "completed",
+     "conclusion": "failure",
+     "event": "push",
+     "created_at": "2026-11-10T09:00:00Z",
+     "run_started_at": "2026-11-10T09:00:00Z",
+     "updated_at": "2026-11-10T09:00:00Z"
+    }
+   ]
+  },
+  "repos/jordan/compiler/actions/workflows/11/runs?branch=main&per_page=5&exclude_pull_requests=true&status=success": {
+   "workflow_runs": [
+    {
+     "id": 100,
+     "workflow_id": 11,
+     "status": "completed",
+     "conclusion": "success",
+     "event": "push",
+     "created_at": "2026-11-01T09:00:00Z",
+     "run_started_at": "2026-11-01T09:00:00Z",
+     "updated_at": "2026-11-01T09:00:00Z"
+    }
+   ]
+  },
+  "repos/jordan/compiler/actions/workflows/12/runs?branch=main&per_page=5&exclude_pull_requests=true": {
+   "workflow_runs": [
+    {
+     "id": 102,
+     "workflow_id": 12,
+     "status": "completed",
+     "conclusion": "success",
+     "event": "schedule",
+     "created_at": "2026-11-06T03:05:00Z",
+     "run_started_at": "2026-11-06T03:05:00Z",
+     "updated_at": "2026-11-06T03:05:00Z"
+    }
+   ]
+  },
+  "repos/jordan/compiler/actions/workflows/12/runs?branch=main&per_page=5&exclude_pull_requests=true&status=success": {
+   "workflow_runs": [
+    {
+     "id": 102,
+     "workflow_id": 12,
+     "status": "completed",
+     "conclusion": "success",
+     "event": "schedule",
+     "created_at": "2026-11-06T03:05:00Z",
+     "run_started_at": "2026-11-06T03:05:00Z",
+     "updated_at": "2026-11-06T03:05:00Z"
+    }
+   ]
+  },
+  "repos/jordan/compiler/actions/workflows/14/runs?branch=main&per_page=5&exclude_pull_requests=true": {
+   "workflow_runs": [
+    {
+     "id": 104,
+     "workflow_id": 14,
+     "status": "completed",
+     "conclusion": "success",
+     "event": "dynamic",
+     "created_at": "2026-11-09T05:00:00Z",
+     "run_started_at": "2026-11-09T05:00:00Z",
+     "updated_at": "2026-11-09T05:00:00Z"
+    }
+   ]
+  },
+  "repos/jordan/compiler/actions/workflows/14/runs?branch=main&per_page=5&exclude_pull_requests=true&status=success": {
+   "workflow_runs": [
+    {
+     "id": 104,
+     "workflow_id": 14,
+     "status": "completed",
+     "conclusion": "success",
+     "event": "dynamic",
+     "created_at": "2026-11-09T05:00:00Z",
+     "run_started_at": "2026-11-09T05:00:00Z",
+     "updated_at": "2026-11-09T05:00:00Z"
+    }
+   ]
+  },
+  "repos/jordan/compiler/actions/runs/101/jobs?per_page=100": {
+   "total_count": 1,
+   "jobs": [
+    {
+     "id": 1001,
+     "name": "test",
+     "status": "completed",
+     "conclusion": "failure",
+     "labels": [
+      "ubuntu-latest"
+     ]
+    }
+   ]
+  },
+  "repos/jordan/compiler/check-runs/1001/annotations": [
+   {
+    "annotation_level": "failure",
+    "message": "Process completed with exit code 1."
+   }
+  ],
+  "repos/jordan/compiler/contents/.github/workflows/ci.yml?ref=main": {
+   "encoding": "base64",
+   "content": "bmFtZTogQ0kKb246CiAgcHVzaDoKICAgIGJyYW5jaGVzOiBbbWFpbl0Kam9iczoge30K"
+  },
+  "repos/jordan/compiler/contents/.github/workflows/nightly.yml?ref=main": {
+   "encoding": "base64",
+   "content": "bmFtZTogTmlnaHRseQpvbjoKICBzY2hlZHVsZToKICAgIC0gY3JvbjogJzAgMyAqICogKicgICMgbmlnaHRseQogIHdvcmtmbG93X2Rpc3BhdGNoOgpqb2JzOiB7fQo="
+  },
+  "repos/jordan/compiler/actions/runs?branch=main&per_page=20&exclude_pull_requests=true": {
+   "workflow_runs": [
+    {
+     "id": 101,
+     "workflow_id": 11,
+     "status": "completed",
+     "conclusion": "failure",
+     "event": "push",
+     "created_at": "2026-11-10T09:00:00Z",
+     "run_started_at": "2026-11-10T09:00:00Z",
+     "updated_at": "2026-11-10T09:00:00Z"
+    },
+    {
+     "id": 104,
+     "workflow_id": 14,
+     "status": "completed",
+     "conclusion": "success",
+     "event": "dynamic",
+     "created_at": "2026-11-09T05:00:00Z",
+     "run_started_at": "2026-11-09T05:00:00Z",
+     "updated_at": "2026-11-09T05:00:00Z"
+    },
+    {
+     "id": 102,
+     "workflow_id": 12,
+     "status": "completed",
+     "conclusion": "success",
+     "event": "schedule",
+     "created_at": "2026-11-06T03:05:00Z",
+     "run_started_at": "2026-11-06T03:05:00Z",
+     "updated_at": "2026-11-06T03:05:00Z"
+    }
+   ]
+  },
+  "repos/jordan/compiler/actions/runs?status=queued&per_page=100": {
+   "workflow_runs": []
+  },
+  "repos/jordan/compiler/actions/runs?status=in_progress&per_page=100": {
+   "workflow_runs": []
+  },
+  "repos/jordan/compiler/actions/runners": {
+   "_status": 403
+  },
+  "repos/jordan/keel/actions/workflows?per_page=100": {
+   "total_count": 2,
+   "workflows": [
+    {
+     "id": 21,
+     "name": "iOS",
+     "path": ".github/workflows/ios.yml",
+     "state": "active",
+     "created_at": "2026-05-01T10:00:00Z"
+    },
+    {
+     "id": 22,
+     "name": "Weekly report",
+     "path": ".github/workflows/weekly.yml",
+     "state": "active",
+     "created_at": "2026-05-01T10:00:00Z"
+    }
+   ]
+  },
+  "repos/jordan/keel/actions/workflows/21/runs?branch=trunk&per_page=5&exclude_pull_requests=true": {
+   "workflow_runs": [
+    {
+     "id": 201,
+     "workflow_id": 21,
+     "status": "in_progress",
+     "conclusion": null,
+     "event": "push",
+     "created_at": "2026-11-10T09:00:00Z",
+     "run_started_at": "2026-11-10T09:00:00Z",
+     "updated_at": "2026-11-10T09:00:00Z"
+    }
+   ]
+  },
+  "repos/jordan/keel/actions/workflows/21/runs?branch=trunk&per_page=5&exclude_pull_requests=true&status=success": {
+   "workflow_runs": []
+  },
+  "repos/jordan/keel/actions/workflows/22/runs?branch=trunk&per_page=5&exclude_pull_requests=true": {
+   "workflow_runs": [
+    {
+     "id": 203,
+     "workflow_id": 22,
+     "status": "completed",
+     "conclusion": "success",
+     "event": "schedule",
+     "created_at": "2026-11-09T06:31:00Z",
+     "run_started_at": "2026-11-09T06:31:00Z",
+     "updated_at": "2026-11-09T06:31:00Z"
+    }
+   ]
+  },
+  "repos/jordan/keel/actions/workflows/22/runs?branch=trunk&per_page=5&exclude_pull_requests=true&status=success": {
+   "workflow_runs": [
+    {
+     "id": 203,
+     "workflow_id": 22,
+     "status": "completed",
+     "conclusion": "success",
+     "event": "schedule",
+     "created_at": "2026-11-09T06:31:00Z",
+     "run_started_at": "2026-11-09T06:31:00Z",
+     "updated_at": "2026-11-09T06:31:00Z"
+    }
+   ]
+  },
+  "repos/jordan/keel/contents/.github/workflows/ios.yml?ref=trunk": {
+   "encoding": "base64",
+   "content": "bmFtZTogaU9TCm9uOgogIHB1c2g6CiAgICBicmFuY2hlczogW3RydW5rXQogIHdvcmtmbG93X2Rpc3BhdGNoOgpqb2JzOiB7fQo="
+  },
+  "repos/jordan/keel/contents/.github/workflows/weekly.yml?ref=trunk": {
+   "encoding": "base64",
+   "content": "bmFtZTogV2Vla2x5IHJlcG9ydApvbjoKICBzY2hlZHVsZToKICAgIC0gY3JvbjogIjMwIDYgKiAqIDEiCmpvYnM6IHt9Cg=="
+  },
+  "repos/jordan/keel/actions/runs?branch=trunk&per_page=20&exclude_pull_requests=true": {
+   "workflow_runs": [
+    {
+     "id": 202,
+     "workflow_id": 21,
+     "status": "queued",
+     "conclusion": null,
+     "event": "push",
+     "created_at": "2026-11-10T11:50:00Z",
+     "run_started_at": "2026-11-10T11:50:00Z",
+     "updated_at": "2026-11-10T11:50:00Z"
+    },
+    {
+     "id": 201,
+     "workflow_id": 21,
+     "status": "in_progress",
+     "conclusion": null,
+     "event": "push",
+     "created_at": "2026-11-10T09:00:00Z",
+     "run_started_at": "2026-11-10T09:00:00Z",
+     "updated_at": "2026-11-10T09:00:00Z"
+    },
+    {
+     "id": 203,
+     "workflow_id": 22,
+     "status": "completed",
+     "conclusion": "success",
+     "event": "schedule",
+     "created_at": "2026-11-09T06:31:00Z",
+     "run_started_at": "2026-11-09T06:31:00Z",
+     "updated_at": "2026-11-09T06:31:00Z"
+    }
+   ]
+  },
+  "repos/jordan/keel/actions/runs?status=queued&per_page=100": {
+   "workflow_runs": [
+    {
+     "id": 202,
+     "workflow_id": 21,
+     "status": "queued",
+     "conclusion": null,
+     "event": "push",
+     "created_at": "2026-11-10T11:50:00Z",
+     "run_started_at": "2026-11-10T11:50:00Z",
+     "updated_at": "2026-11-10T11:50:00Z"
+    }
+   ]
+  },
+  "repos/jordan/keel/actions/runs?status=in_progress&per_page=100": {
+   "workflow_runs": [
+    {
+     "id": 201,
+     "workflow_id": 21,
+     "status": "in_progress",
+     "conclusion": null,
+     "event": "push",
+     "created_at": "2026-11-10T09:00:00Z",
+     "run_started_at": "2026-11-10T09:00:00Z",
+     "updated_at": "2026-11-10T09:00:00Z"
+    }
+   ]
+  },
+  "repos/jordan/keel/actions/runs/201/jobs?per_page=100": {
+   "total_count": 2,
+   "jobs": [
+    {
+     "id": 2001,
+     "name": "lint",
+     "status": "completed",
+     "conclusion": "success",
+     "created_at": "2026-11-10T09:00:00Z",
+     "labels": [
+      "ubuntu-latest"
+     ]
+    },
+    {
+     "id": 2002,
+     "name": "build-ios",
+     "status": "queued",
+     "conclusion": null,
+     "created_at": "2026-11-10T09:00:00Z",
+     "labels": [
+      "self-hosted",
+      "macOS",
+      "xcode"
+     ]
+    }
+   ]
+  },
+  "repos/jordan/keel/actions/runners": {
+   "total_count": 2,
+   "runners": [
+    {
+     "id": 1,
+     "name": "studio",
+     "status": "offline",
+     "busy": false
+    },
+    {
+     "id": 2,
+     "name": "spare",
+     "status": "online",
+     "busy": false
+    }
+   ]
+  },
+  "repos/jordan/priya-site/actions/workflows?per_page=100": {
+   "total_count": 1,
+   "workflows": [
+    {
+     "id": 31,
+     "name": "Deploy",
+     "path": ".github/workflows/deploy.yml",
+     "state": "active",
+     "created_at": "2026-04-01T10:00:00Z"
+    }
+   ]
+  },
+  "repos/jordan/priya-site/actions/workflows/31/runs?branch=main&per_page=5&exclude_pull_requests=true": {
+   "workflow_runs": [
+    {
+     "id": 301,
+     "workflow_id": 31,
+     "status": "completed",
+     "conclusion": "success",
+     "event": "schedule",
+     "created_at": "2026-11-10T11:40:00Z",
+     "run_started_at": "2026-11-10T11:40:00Z",
+     "updated_at": "2026-11-10T11:40:00Z"
+    }
+   ]
+  },
+  "repos/jordan/priya-site/actions/workflows/31/runs?branch=main&per_page=5&exclude_pull_requests=true&status=success": {
+   "workflow_runs": [
+    {
+     "id": 301,
+     "workflow_id": 31,
+     "status": "completed",
+     "conclusion": "success",
+     "event": "schedule",
+     "created_at": "2026-11-10T11:40:00Z",
+     "run_started_at": "2026-11-10T11:40:00Z",
+     "updated_at": "2026-11-10T11:40:00Z"
+    }
+   ]
+  },
+  "repos/jordan/priya-site/contents/.github/workflows/deploy.yml?ref=main": {
+   "encoding": "base64",
+   "content": "b246CiAgc2NoZWR1bGU6CiAgICAtIGNyb246ICcqLzMwICogKiAqIConCmpvYnM6IHt9Cg=="
+  },
+  "repos/jordan/priya-site/actions/runs?branch=main&per_page=20&exclude_pull_requests=true": {
+   "workflow_runs": [
+    {
+     "id": 301,
+     "workflow_id": 31,
+     "status": "completed",
+     "conclusion": "success",
+     "event": "schedule",
+     "created_at": "2026-11-10T11:40:00Z",
+     "run_started_at": "2026-11-10T11:40:00Z",
+     "updated_at": "2026-11-10T11:40:00Z"
+    }
+   ]
+  },
+  "repos/jordan/priya-site/actions/runs?status=queued&per_page=100": {
+   "workflow_runs": []
+  },
+  "repos/jordan/priya-site/actions/runs?status=in_progress&per_page=100": {
+   "workflow_runs": []
+  },
+  "repos/jordan/priya-site/actions/runners": {
+   "total_count": 0,
+   "runners": []
+  },
+  "repos/jordan/notes/actions/workflows?per_page=100": {
+   "total_count": 0,
+   "workflows": []
+  },
+  "search/issues?q=is%3Apr%20is%3Aopen%20author%3Aapp/dependabot%20user%3Ajordan&per_page=100": {
+   "total_count": 3,
+   "items": [
+    {
+     "number": 7,
+     "repository_url": "https://api.github.com/repos/jordan/keel",
+     "created_at": "2026-10-20T08:00:00Z"
+    },
+    {
+     "number": 9,
+     "repository_url": "https://api.github.com/repos/jordan/compiler",
+     "created_at": "2026-11-05T08:00:00Z"
+    },
+    {
+     "number": 3,
+     "repository_url": "https://api.github.com/repos/jordan/lisbon-trip",
+     "created_at": "2026-08-01T08:00:00Z"
+    }
+   ]
+  }
+ }
+}

@@ -121,6 +121,15 @@
       "schedule": "daily 09:00 and on mount",
       "why": "The vault has no remote, so a local snapshot is its only copy. Pure code: a git bundle, two tarballs and a timestamp. It runs whenever a volume mounts and does nothing unless the backup drive is the one that appeared.",
       "writes": "the folder named in ~/.helm/backup/target, ~/.helm/backup, and ~/.helm/status/backup.json"
+    },
+    "ci-health": {
+      "project": "helm",
+      "does": "Checks that GitHub Actions is still working on every repo the owner has: the latest run of each workflow on the default branch, a lock on the whole account such as billing, scheduled workflows that stopped succeeding, jobs no runner picked up, offline self-hosted runners and Dependabot pull requests left open over 14 days. Each problem is one line on its card.",
+      "model": null,
+      "effort": null,
+      "schedule": "every 6h",
+      "why": "A billing lock blocked Actions on the account from about 2026-11-21 and nothing noticed for 16 days, while daily deploys silently stopped. Reading run conclusions, annotations and runner states is a parse, not a judgment, so it is plain code over gh. Every six hours, so a lock is noticed the same day; the repos are found at run time, never named.",
+      "writes": "~/.helm/status/ci-health.json every run, with one line per problem"
     }
   },
   "manual": {

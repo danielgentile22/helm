@@ -116,6 +116,7 @@ disagrees with the machine.
 | `kind` | `routine` when `models.json` lists it, `service` for any other `com.helm.*` job |
 | `loaded`, `running`, `pid`, `last_exit` | `launchctl list` |
 | `paused` | its plist is in `~/.helm/disabled/` |
+| `problems` | the status file's `problems`, one line per problem the last run found (CI health writes them), at most 30 lines of 240 characters; `[]` when it wrote none |
 | `last_run`, `result`, `failures`, `last_success` | `~/.helm/status/<name>.json`, normalised at the boundary (backup writes `ran` and epoch seconds; the rest write `last_run`). A status of `flagged` (ADR 0050) is a `fail` here, and the card shows the raw word `flagged` |
 | `next_run` | `runner/schedule.py` `next_fire`, unless paused |
 | `log_tail` | the last lines of `~/.helm/logs/com.helm.<name>.err` and `.out` |
@@ -145,7 +146,8 @@ alert is about, so evaluating the same condition twice rewrites the same file.
 - `tab` is one of `projects`, `ideas`, `background`, `devices`.
 - `fingerprint` is what the condition looked like when it opened. A dismissed alert
   stays hidden while the fingerprint matches and reopens, and pushes again, when it
-  changes.
+  changes. A flagged routine's is `flagged ` and its report's path, else the `fingerprint`
+  its status file wrote (CI health hashes the identities of its problems), else the count.
 - An alert counts toward the badges while `closed` and `dismissed` are both null. The
   app icon shows the total; each tab shows its own count.
 - Closed alerts older than a week are deleted on the next evaluation.

@@ -160,6 +160,8 @@ export interface Routine {
   result: RoutineResult;
   result_text: string | null;
   failures: number | null;
+  /** One line per problem the last run found or hit, newest run only. Empty when none. */
+  problems: string[];
   last_success: string | null;
   next_run: string | null;
   log_tail: string[];

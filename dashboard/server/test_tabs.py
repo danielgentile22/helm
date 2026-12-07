@@ -169,10 +169,14 @@ class BackgroundTabTest(TabTest):
         self.write("disabled/com.helm.doorbook-listings.plist", "<plist/>")
         self.write("status/doorbook-listings.json", json.dumps({"last_run": "2026-11-01T09:01:01Z", "result": "fail",
                                                          "failures": 1}))
+        self.write("status/ci-health.json", json.dumps({
+            "routine": "ci-health", "last_run": "2026-11-04T12:00:00Z", "result": "flagged", "failures": 2,
+            "problems": ['keel: "CI" failed on main, 2 hours ago', 7, "compiler: job queued\nsecond line", " "],
+            "fingerprint": "abc"}))
         status, body = get("/api/background")
         self.assertEqual(status, 200)
         self.assertEqual([r["name"] for r in body["routines"]],
-                         ["integrity-check", "capture", "money", "doorbook-listings", "doorbook-market", "doorbook-debrief", "crash-watch", "backup"])
+                         ["integrity-check", "capture", "money", "doorbook-listings", "doorbook-market", "doorbook-debrief", "crash-watch", "backup", "ci-health"])
 
         capture = self.routine(body, "capture")
         self.assertEqual((capture["result"], capture["result_text"], capture["loaded"], capture["running"]),
@@ -180,6 +184,11 @@ class BackgroundTabTest(TabTest):
         self.assertEqual(capture["last_success"], "2026-11-04T12:25:12+00:00")
         self.assertIsNotNone(capture["next_run"])
         self.assertEqual(capture["schedule"], "every 30m")
+
+        ci = self.routine(body, "ci-health")
+        self.assertEqual((ci["result"], ci["result_text"]), ("fail", "flagged"))
+        self.assertEqual(ci["problems"], ['keel: "CI" failed on main, 2 hours ago', "compiler: job queued"])
+        self.assertEqual(capture["problems"], [])
 
         backup = self.routine(body, "backup")
         self.assertEqual((backup["result"], backup["result_text"]), ("fail", "volume absent"))

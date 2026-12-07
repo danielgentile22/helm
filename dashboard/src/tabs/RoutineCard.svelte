@@ -57,6 +57,11 @@
     {/if}
   </div>
   {#if routine.does !== null}<p class="does">{routine.does}</p>{/if}
+  {#if routine.problems.length > 0}
+    <ul class="problems" aria-label="What the last run found">
+      {#each routine.problems as line, i (i)}<li>{line}</li>{/each}
+    </ul>
+  {/if}
   <Facts
     rows={[
       ["Schedule", `${routine.schedule} · ${routine.paused ? "paused" : routine.next_run === null ? "no next run" : `next ${ageOf(routine.next_run, now)}`}`],
@@ -93,6 +98,17 @@
 </li>
 
 <style>
+  .problems {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .problems li::marker {
+    color: var(--bad);
+  }
   .actions {
     display: contents;
   }

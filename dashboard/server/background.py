@@ -25,6 +25,8 @@ Result = Literal["pass", "fail", "paused", "unknown"]
 # clean run that found something, and reads as a failure here on purpose.
 PASSING = {"pass", "ok", "fresh", "away"}
 LOG_LINES = 40
+PROBLEM_LINES = 30
+PROBLEM_CHARS = 240
 LOG_READ_BYTES = 64 * 1024
 
 
@@ -65,6 +67,16 @@ def log_tail(state: Path, label: str) -> tuple[list[str], str | None]:
     if size > LOG_READ_BYTES:
         lines = lines[1:]
     return lines[-LOG_LINES:], common.iso(datetime.fromtimestamp(newest.stat().st_mtime, timezone.utc))
+
+
+def problems_of(status: dict) -> list[str]:
+    """The one-line reasons a routine wrote with its result (CI health writes one per
+    problem), trimmed so a runaway list cannot flood the card. Anything else is none."""
+    raw = status.get("problems")
+    if not isinstance(raw, list):
+        return []
+    lines = [str(p).strip().splitlines()[0][:PROBLEM_CHARS] for p in raw if isinstance(p, str) and p.strip()]
+    return lines[:PROBLEM_LINES]
 
 
 def launchd_fields(label: str, jobs: dict[str, LaunchdJob]) -> dict:
@@ -108,6 +120,7 @@ def routine(name: str, spec: dict, jobs: dict[str, LaunchdJob], state: Path, now
         "result": result,
         "result_text": raw,
         "failures": failures if isinstance(failures, int) and not isinstance(failures, bool) else None,
+        "problems": problems_of(status),
         "last_success": stamp(status.get("last_success")) or (last_run if result_of(raw, False) == "pass" else None),
         "next_run": next_run,
         "log_tail": tail,

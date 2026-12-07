@@ -19,6 +19,7 @@ runner/
 ├── jobs/                 the job search: LinkedIn fetch, screen, rank, tailor, report
 ├── hooks/                session_note.py, the three Claude Code session hooks
 ├── fixtures/crashes/     fictional crash reports for the crash watch's tests
+├── fixtures/ci/          a fictional GitHub account for the CI health check's tests
 └── checks/               deterministic checks the routines call
 
 ~/.helm/
@@ -55,6 +56,7 @@ runner/
 | `capture` | every 30 min | none | Refreshes `status/agenda.json` and `status/projects.json` from the deterministic producers. No Claude call |
 | `money` | every 30 min | haiku, low | Runs `money_fetch.py`: one headless Claude run allowed only Copilot Money's `get-accounts` and `get-account-balance-history`, whose tool results are checked in code and written to `~/.helm/money/balances.json` for `GET /api/money`. A failed run keeps the last good file and records its error. `docs/money.md`, ADR 0046 |
 | `crash-watch` | weekly sun 08:00 | sonnet, low | Runs `checks/check_crashes.py` over this Mac's crash reports for the past seven days. Writes a report only when something is wrong: a kernel panic, watchdog reset or unexpected shutdown, a process with five or more crashes, a crash loop, or a process that newly started crashing. Its status says `flagged`, not `fail` (ADR 0050) |
+| `ci-health` | every 6h | none | Runs `checks/check_ci.py` over every repo the `gh` account owns: failing latest runs, a lock on the whole account, scheduled workflows that stopped succeeding, jobs no runner took, offline self-hosted runners, old Dependabot pull requests. Its status says `flagged` with one line per problem, which the card lists |
 | `doorbook-listings` | daily 06:30 | none | Runs the doorbook project's `scripts/listings/check.py`: checks the online listing of each house the phone marked for sale and records for sale, under contract, sold or off market. The addresses stay in `~/.helm/doorbook`. ADR 0040 |
 | `doorbook-market` | daily 06:00 | none | Runs the doorbook project's `scripts/market/sweep.py`: reads every listing in the area, for sale, under contract and sold, with agent and brokerage, into `~/.helm/doorbook/market.json`. A site that blocks the request is skipped, not failed. No Claude call. ADR 0040 |
 | `doorbook-debrief` | daily 21:00 | sonnet, medium | Runs the doorbook project's `scripts/debrief/debrief.py`: one headless Claude call with no tools over the latest finished work day's log, writing the debrief the phone's Review tab shows to `~/.helm/doorbook/debrief.json`. A day off writes nothing, and a day already debriefed is skipped without a call. ADR 0040 |
@@ -173,6 +175,42 @@ report folder, and only it, in the vault. A check that breaks writes `fail`.
 python3 runner/checks/check_crashes.py               # this week's verdict, nothing written
 python3 runner/checks/check_crashes.py --days 30     # a longer look
 launchctl kickstart -k gui/$(id -u)/com.helm.crash-watch
+```
+
+## CI health
+
+GitHub Actions can stop with nobody hearing: from about 2026-11-21 a billing lock on the
+account failed every job before it started, and for 16 days nothing noticed while two daily
+deploys stopped. `checks/check_ci.py` reads the account through `gh` every six hours. The
+repos come from `gh repo list` at run time, never from a list in code, and archived repos
+and forks are skipped. For each repo with workflows, on its default branch:
+
+- **Latest run failing.** The newest run of each active workflow failed, timed out or could
+  not start. So does the newest run filed under no listed workflow, which is where GitHub
+  puts a run it could not even build.
+- **The account.** A failed job whose annotation names billing or a locked account is the
+  account's problem. Once one is seen, every repo whose runs never created a job is the same
+  lock, and without one, three repos like that at once still are. They collapse into one
+  `account:` line naming the repos, and those repos' unstarted and stale lines are dropped.
+  A job that ran and failed stays the repo's own line.
+- **Scheduled workflows.** The cron in the workflow file gives the longest wait between
+  fires; no success in twice that plus an hour is a line, and so is a workflow GitHub
+  turned off after 60 days without activity.
+- **Queued jobs.** A job waiting over an hour means no runner took it, typically a
+  self-hosted runner that is asleep or offline.
+- **Self-hosted runners** registered to the repo and offline.
+- **Dependabot** pull requests open over 14 days, from one search over the account.
+
+Every problem is one line, and the status keeps them under `problems` for the routine's card.
+A finding is not this routine's failure, so the status says `flagged` (ADR 0050): the card
+turns red and the alert pushes, but no fix session starts. The status also carries a
+`fingerprint` over the problems' identities rather than their wording, so the alert pushes
+again when the set of problems changes, not when an age in a line ticks over. A part of the
+account it cannot read is an `ERROR` line and a `fail`.
+
+```sh
+python3 runner/checks/check_ci.py           # the verdict now, nothing written
+launchctl kickstart -k gui/$(id -u)/com.helm.ci-health
 ```
 
 ## Job search

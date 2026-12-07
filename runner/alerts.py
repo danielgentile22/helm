@@ -173,10 +173,13 @@ def routine_failures(w: World) -> Reading:
         failures = status.get("failures")
         if raw.strip().lower() == "flagged":
             # A finding, not a breakage. The report's path carries its day, so each week's
-            # findings push once, and a second run the same day does not push again.
+            # findings push once, and a second run the same day does not push again. A
+            # routine with no report writes its own `fingerprint` over what it found (CI
+            # health hashes its problems), so the same problems on every run push once.
             n = failures if isinstance(failures, int) and failures > 0 else None
             title = f"{name} flagged " + (f"{n} problem{'' if n == 1 else 's'}" if n else "a problem")
-            found.append(Condition(f"routine:{name}", "background", title, f"flagged {status.get('report') or n}"))
+            mark = status.get("report") or (status.get("fingerprint") if isinstance(status.get("fingerprint"), str) else None)
+            found.append(Condition(f"routine:{name}", "background", title, f"flagged {mark or n}"))
             continue
         detail = (f"{failures} problem{'' if failures == 1 else 's'}"
                   if raw.strip().lower() == "fail" and isinstance(failures, int) and failures > 0
