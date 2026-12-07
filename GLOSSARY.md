@@ -71,6 +71,12 @@ Work helm runs for itself on a schedule under launchd: a script, a prompt sent t
 paused or resumed.
 _Avoid_: job, cron, task, automation
 
+**Flagged**:
+A routine's result when it ran cleanly and found something the owner should see, such as
+the crash watch finding a crash loop. Shown and pushed like a failure, but it starts no fix
+session, since nothing in helm is broken.
+_Avoid_: warning, failed
+
 **Service**:
 Something that runs all the time rather than on a schedule: a local server, a tunnel, a
 keep-awake process. Shown beside routines but never paused from the phone.

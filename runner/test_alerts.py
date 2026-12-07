@@ -123,6 +123,24 @@ class KindsTest(AlertTest):
         self.assertEqual(self.files()["routine:backup"]["closed"], alerts.stamp(self.now))
         self.assertEqual(self.shown(), {"routine:integrity-check"})
 
+    def test_a_flagged_routine_says_flagged_and_each_new_report_pushes_again(self) -> None:
+        week = {"result": "flagged", "failures": 2, "last_run": alerts.stamp(self.now),
+                "report": "~/Vault/Inbox/runs/crash-watch/2026-09-20.md"}
+        self.status("integrity-check", week)
+        self.run_once()
+        self.assertEqual(self.files()["routine:integrity-check"]["title"], "integrity-check flagged 2 problems")
+        self.assertEqual(self.send.sent[-1][0], "integrity-check flagged 2 problems")
+        self.run_once()
+        self.assertEqual(len(self.send.sent), 1)
+
+        self.now += timedelta(days=7)
+        for name in REGISTRY["routines"]:
+            self.status(name, {"result": "pass", "last_run": alerts.stamp(self.now)})
+        self.status("integrity-check", {**week, "last_run": alerts.stamp(self.now),
+                                        "report": "~/Vault/Inbox/runs/crash-watch/2026-09-27.md"})
+        self.run_once()
+        self.assertEqual(len(self.send.sent), 2)
+
     def test_a_result_that_carries_a_path_stays_out_of_the_title(self) -> None:
         self.status("backup", {"ran": alerts.stamp(self.now), "result": "failed: cannot write /Volumes/Drive/x"})
         self.run_once()

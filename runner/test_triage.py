@@ -101,6 +101,20 @@ class StartTest(TriageTest):
         self.assertTrue(any(k.startswith("idea:") for k in self.shown()))
         self.assertEqual(self.start.requests, [])
 
+    def test_a_flagged_routine_alerts_but_starts_no_session_and_a_failure_still_does(self) -> None:
+        """Flagged is a finding about the machine. A fix session has nothing to mend."""
+        self.status("integrity-check", {"result": "flagged", "failures": 2, "last_run": alerts.stamp(self.now),
+                                        "report": "~/Vault/Inbox/runs/x/2026-09-20.md"})
+        self.run_once()
+        self.assertIn("routine:integrity-check", self.shown())
+        self.assertEqual(self.start.requests, [])
+        self.assertEqual(self.ledger(), {})
+
+        self.status("integrity-check", {"result": "fail", "failures": 1, "last_run": alerts.stamp(self.now)})
+        self.now += timedelta(minutes=30)
+        self.run_once()
+        self.assertEqual([r.key for r in self.start.requests], ["routine:integrity-check"])
+
     def test_quiet_routines_and_down_services_start_sessions(self) -> None:
         self.status("capture", {"result": "pass", "last_run": alerts.stamp(self.now - timedelta(hours=2))})
         self.up = False

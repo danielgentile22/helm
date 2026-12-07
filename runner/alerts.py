@@ -11,7 +11,7 @@ a week is deleted. The same world evaluated twice writes nothing the second time
 
 | Source | Prefix | Tab |
 |---|---|---|
-| a routine's status result is not a pass | `routine:` | background |
+| a routine's status result is not a pass (a failure, or `flagged`: a finding) | `routine:` | background |
 | a routine has not run in twice its cadence | `quiet:` | background |
 | a service is not loaded, not running, or (the dashboard) not answering | `service:` | background |
 | the latest CI run on one of the owner's own pull requests failed | `ci:` | projects |
@@ -21,7 +21,8 @@ A paused routine never alerts. A source that raises leaves every alert under its
 it was, so one broken source cannot close or open anything it did not see. An open alert
 that is not dismissed and has never been pushed is pushed once; the due ideas of one
 evaluation share one notification. A push that fails is logged and tried again next time.
-Last, a failing job's alert starts a Claude session that fixes it, if turned on (ADR 0041).
+Last, a failing job's alert starts a Claude session that fixes it, if turned on (ADR 0041). A
+flagged routine's does not: it ran cleanly and found something only the owner can act on.
 
 No idea text reaches an alert: an idea's key is a hash of its id and its title is fixed.
 """
@@ -170,6 +171,13 @@ def routine_failures(w: World) -> Reading:
         if background.result_of(raw, paused) != "fail":
             continue
         failures = status.get("failures")
+        if raw.strip().lower() == "flagged":
+            # A finding, not a breakage. The report's path carries its day, so each week's
+            # findings push once, and a second run the same day does not push again.
+            n = failures if isinstance(failures, int) and failures > 0 else None
+            title = f"{name} flagged " + (f"{n} problem{'' if n == 1 else 's'}" if n else "a problem")
+            found.append(Condition(f"routine:{name}", "background", title, f"flagged {status.get('report') or n}"))
+            continue
         detail = (f"{failures} problem{'' if failures == 1 else 's'}"
                   if raw.strip().lower() == "fail" and isinstance(failures, int) and failures > 0
                   else None if raw.strip().lower() == "fail" else safe_detail(raw))
@@ -378,6 +386,15 @@ def push_pending(now: datetime, send: Send) -> list[str]:
 
 # --- Fix sessions ---------------------------------------------------------------------------
 
+def flagged(w: World, key: str) -> bool:
+    """A `routine:` alert whose status says `flagged`: a finding for the owner, not a failure."""
+    if not key.startswith("routine:"):
+        return False
+    _, status = routine_status(w, key.split(":", 1)[1])
+    raw = status.get("result")
+    return isinstance(raw, str) and raw.strip().lower() == "flagged"
+
+
 def start_pending(w: World, start: triage.Start) -> list[str]:
     """Give every failing job's alert a fix session (ADR 0041): reattach today's session for
     its key, or start one under the daily cap. Like a push, a start happens outside the files
@@ -387,7 +404,9 @@ def start_pending(w: World, start: triage.Start) -> list[str]:
     with locked("files"):
         alerts = load_all()
     day = triage.ledger_dir(w.now)
-    decided = triage.plan(alerts.values(), triage.read_ledger(day), w.now)
+    # A flagged routine worked and found something about the machine: nothing to fix in it.
+    candidates = [a for a in alerts.values() if not flagged(w, a.key)]
+    decided = triage.plan(candidates, triage.read_ledger(day), w.now)
     if decided.capped:
         sys.stderr.write(f"triage: {triage.DAILY_CAP} fix sessions a day is the cap, "
                          f"{len(decided.capped)} alert(s) wait for tomorrow\n")

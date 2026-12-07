@@ -21,7 +21,8 @@ Result = Literal["pass", "fail", "paused", "unknown"]
 # What the routines write when they did their job. Backup says `ok`, `fresh` when the last
 # one is recent enough to skip, or `away` when the drive is unplugged but the last copy is
 # under 14 days old. Anything else it writes ("volume absent", "failed: x") means the
-# snapshot is stale or broken, which is the alert ADR 0039 names.
+# snapshot is stale or broken, which is the alert ADR 0039 names. `flagged` (ADR 0050) is a
+# clean run that found something, and reads as a failure here on purpose.
 PASSING = {"pass", "ok", "fresh", "away"}
 LOG_LINES = 40
 LOG_READ_BYTES = 64 * 1024

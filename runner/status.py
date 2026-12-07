@@ -4,9 +4,11 @@ A status file records only the latest run, so without this a failing run erases 
 routine last worked. Every routine writes through `write`, which keeps the previous
 `last_success` on a failure and moves it to this run on a pass.
 
-    python3 runner/status.py <routine> <pass|fail> <failures> [key=value ...]
+    python3 runner/status.py <routine> <pass|fail|flagged> <failures> [key=value ...]
 
-Extra `key=value` pairs are stored as strings, `key=null` as null.
+`flagged` is a routine that ran cleanly and found something the owner should see (the crash
+watch's crashes). It shows and alerts like a failure, starts no fix session, and, like a
+failure, leaves `last_success` at the last clean run. Extra `key=value` pairs are stored as strings, `key=null` as null.
 """
 from __future__ import annotations
 
@@ -25,8 +27,8 @@ def _now() -> str:
 
 def write(routine: str, result: str, failures: int, extra: dict | None = None,
           state: Path | None = None, now: str | None = None) -> dict:
-    if result not in ("pass", "fail"):
-        raise ValueError(f"result must be pass or fail, not {result!r}")
+    if result not in ("pass", "fail", "flagged"):
+        raise ValueError(f"result must be pass, fail or flagged, not {result!r}")
     path = (state or STATE) / "status" / f"{routine}.json"
     try:
         previous = json.loads(path.read_text()).get("last_success")
