@@ -1,0 +1,10 @@
+// Signing identity for every target. Committed with placeholders only: the real team and
+// bundle prefix live in ios/Local.xcconfig, which is ignored (see Local.xcconfig.example).
+// Bundle ids are $(HELM_BUNDLE_PREFIX).helm and $(HELM_BUNDLE_PREFIX).helm.widgets, and both
+// share the keychain group $(AppIdentifierPrefix)$(HELM_BUNDLE_PREFIX).helm.shared.
+
+// DEVELOPMENT_TEAM is deliberately unset here (Local.xcconfig sets it): an empty value would
+// be copied into the generated project as an empty team. Simulator builds need no team.
+HELM_BUNDLE_PREFIX = org.example
+
+#include? "../Local.xcconfig"

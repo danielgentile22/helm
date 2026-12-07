@@ -1,0 +1,68 @@
+{
+  "devices": [
+    {
+      "slug": "desk-display",
+      "title": "Desk display",
+      "kind": "display",
+      "status": "in service",
+      "role": "the desk's only screen",
+      "t3": "none",
+      "tailnet": null,
+      "specs": {
+        "resolution": "5120 x 2880"
+      },
+      "purchased": null,
+      "warranty_until": null,
+      "path": "Atlas/Life/Devices/Desk display.md",
+      "problems": [],
+      "presence": null,
+      "usage": null
+    },
+    {
+      "slug": "studio-desk-mac",
+      "title": "Studio desk Mac",
+      "kind": "desktop",
+      "status": "in service",
+      "role": "always-on host for helm and T3 Code",
+      "t3": "host",
+      "tailnet": "studio-desk",
+      "specs": {
+        "chip": "M5 Max",
+        "memory": "64 GB",
+        "storage": "2 TB"
+      },
+      "purchased": "2026-09-23",
+      "warranty_until": "2029-09-23",
+      "path": "Atlas/Life/Devices/Studio desk Mac.md",
+      "problems": [],
+      "presence": {
+        "online": false,
+        "last_seen": null
+      },
+      "usage": null
+    },
+    {
+      "slug": "travel-laptop",
+      "title": "Travel laptop",
+      "kind": "laptop",
+      "status": "in service",
+      "role": "client for T3 Code on the road, packed for the Lisbon trip",
+      "t3": "client",
+      "tailnet": "travel-laptop",
+      "specs": {
+        "chip": "M3",
+        "memory": "16 GB"
+      },
+      "purchased": "2025-03-14",
+      "warranty_until": null,
+      "path": "Atlas/Life/Devices/Travel laptop.md",
+      "problems": [],
+      "presence": {
+        "online": false,
+        "last_seen": null
+      },
+      "usage": null
+    }
+  ],
+  "tailnet_error": null
+}

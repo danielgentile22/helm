@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "bad_request",
+    "detail": "unknown fields notes; an idea takes title, project, department, due"
+  }
+}

@@ -1,0 +1,6 @@
+// Copy to ios/Local.xcconfig (ignored) and fill in your own values.
+// DEVELOPMENT_TEAM is the ten character team ID from the Apple developer account.
+// HELM_BUNDLE_PREFIX is a reverse domain you own; the app is $(HELM_BUNDLE_PREFIX).helm.
+
+DEVELOPMENT_TEAM = A1B2C3D4E5
+HELM_BUNDLE_PREFIX = com.example.jordan

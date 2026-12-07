@@ -1,0 +1,71 @@
+{
+  "produced": "2026-12-07T08:00:00-05:00",
+  "error": null,
+  "refreshing": false,
+  "slug": "compiler",
+  "title": "Compiler",
+  "note": "Atlas/Projects/Compiler.md",
+  "status": "active",
+  "pinned": false,
+  "tracker": "scratch",
+  "pull_requests_scope": "mine",
+  "repos": [
+    {
+      "name": "importer",
+      "path": "~/Projects/compiler/importer",
+      "github": "example/compiler-importer"
+    }
+  ],
+  "issues": {
+    "open": 1,
+    "by_status": {
+      "ready-for-agent": 1
+    }
+  },
+  "pull_requests": [],
+  "branches": [],
+  "last_commit": {
+    "at": "2026-12-01T15:00:00+00:00",
+    "repo": "importer",
+    "subject": "Stream PGN headers"
+  },
+  "ideas_open": 2,
+  "problems": [],
+  "issues_list": [
+    {
+      "id": "importer/01",
+      "title": "Stream large PGN files",
+      "status": "ready-for-agent",
+      "url": null,
+      "path": "~/Projects/compiler/.scratch/importer/issues/01-stream.md",
+      "repo": "importer",
+      "updated": "2026-12-02T10:00:00-05:00"
+    }
+  ],
+  "ideas": [
+    {
+      "id": "2026-09-26-write-the-release-notes-for-0-4",
+      "path": "Atlas/Ideas/2026-09-26-write-the-release-notes-for-0-4.md",
+      "title": "Write the release notes for 0.4",
+      "created": "2026-09-26",
+      "status": "open",
+      "department": "Projects",
+      "project": "Compiler",
+      "due": null,
+      "issue": null,
+      "notes": null
+    },
+    {
+      "id": "2026-09-26-fix-the-importer-for-large-pgn-files",
+      "path": "Atlas/Ideas/2026-09-26-fix-the-importer-for-large-pgn-files.md",
+      "title": "Fix the importer for large PGN files",
+      "created": "2026-09-26",
+      "status": "open",
+      "department": "Projects",
+      "project": "Compiler",
+      "due": null,
+      "issue": null,
+      "notes": null
+    }
+  ]
+}

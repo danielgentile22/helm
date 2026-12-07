@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "bad_request",
+    "detail": "the body needs \"due\": a date like 2026-11-15, or null to clear it"
+  }
+}

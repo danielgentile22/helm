@@ -1,0 +1,87 @@
+{
+  "produced": "2026-12-07T08:00:00-05:00",
+  "error": null,
+  "refreshing": false,
+  "slug": "keel",
+  "title": "Keel",
+  "note": "Atlas/Projects/Keel.md",
+  "status": "active",
+  "pinned": true,
+  "tracker": "github",
+  "pull_requests_scope": "all",
+  "repos": [
+    {
+      "name": "keel",
+      "path": "~/Projects/keel",
+      "github": "example/keel"
+    }
+  ],
+  "issues": {
+    "open": 2,
+    "by_status": {
+      "ready-for-agent": 1,
+      "open": 1
+    }
+  },
+  "pull_requests": [
+    {
+      "repo": "keel",
+      "number": 7,
+      "title": "Export leads as CSV",
+      "url": "https://github.com/example/keel/pull/7",
+      "draft": false,
+      "ci": "fail",
+      "author": "jordan",
+      "branch": "lead-export"
+    }
+  ],
+  "branches": [
+    {
+      "repo": "keel",
+      "name": "lead-export",
+      "ahead": 2,
+      "at": "2026-12-06T10:00:00+00:00"
+    }
+  ],
+  "last_commit": {
+    "at": "2026-12-06T10:00:00+00:00",
+    "repo": "keel",
+    "subject": "Export leads"
+  },
+  "ideas_open": 1,
+  "problems": [],
+  "issues_list": [
+    {
+      "id": "keel#12",
+      "title": "Weekly lead report misses Sunday",
+      "status": "ready-for-agent",
+      "url": "https://github.com/example/keel/issues/12",
+      "path": null,
+      "repo": "keel",
+      "updated": "2026-12-05T10:00:00-05:00"
+    },
+    {
+      "id": "keel#9",
+      "title": "Dark mode for the lead table",
+      "status": "open",
+      "url": "https://github.com/example/keel/issues/9",
+      "path": null,
+      "repo": "keel",
+      "updated": "2026-11-30T10:00:00-05:00"
+    }
+  ],
+  "ideas": [
+    {
+      "id": "2026-09-26-export-the-weekly-lead-report-as-csv",
+      "path": "Atlas/Ideas/2026-09-26-export-the-weekly-lead-report-as-csv.md",
+      "title": "Export the weekly lead report as CSV",
+      "created": "2026-09-26",
+      "status": "open",
+      "department": "Projects",
+      "project": "Keel",
+      "due": null,
+      "issue": null,
+      "notes": null
+    }
+  ]
+}

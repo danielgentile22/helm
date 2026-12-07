@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "conflict",
+    "detail": "only an idea that belongs to a project can be promoted"
+  }
+}

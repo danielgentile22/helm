@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "not_found",
+    "detail": "nope is not a routine in models.json"
+  }
+}

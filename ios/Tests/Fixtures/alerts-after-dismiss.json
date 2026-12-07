@@ -1,0 +1,22 @@
+{
+  "alerts": [
+    {
+      "key": "ci:keel#7",
+      "tab": "projects",
+      "title": "CI fails on keel#7",
+      "opened": "2026-12-07T10:00:00Z",
+      "fingerprint": "fail",
+      "pushed": "2026-12-07T10:00:01Z",
+      "dismissed": null,
+      "closed": null,
+      "session": null
+    }
+  ],
+  "counts": {
+    "projects": 1,
+    "ideas": 0,
+    "background": 0,
+    "devices": 0
+  },
+  "total": 1
+}

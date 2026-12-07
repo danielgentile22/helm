@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "bad_request",
+    "detail": "no project note titled 'Nope' (a note with `type: project` in Atlas)"
+  }
+}

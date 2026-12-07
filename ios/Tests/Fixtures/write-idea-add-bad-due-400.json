@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "bad_request",
+    "detail": "due '2026-W50-1' is not a date like 2026-11-15"
+  }
+}

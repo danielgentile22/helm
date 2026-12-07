@@ -1,0 +1,33 @@
+{
+  "alerts": [
+    {
+      "key": "ci:keel#7",
+      "tab": "projects",
+      "title": "CI fails on keel#7",
+      "opened": "2026-12-07T10:00:00Z",
+      "fingerprint": "fail",
+      "pushed": "2026-12-07T10:00:01Z",
+      "dismissed": null,
+      "closed": null,
+      "session": null
+    },
+    {
+      "key": "routine:backup",
+      "tab": "background",
+      "title": "backup failed: volume absent",
+      "opened": "2026-12-07T09:00:04Z",
+      "fingerprint": "volume absent",
+      "pushed": "2026-12-07T09:00:05Z",
+      "dismissed": null,
+      "closed": null,
+      "session": "https://t3.example/thread/1"
+    }
+  ],
+  "counts": {
+    "projects": 1,
+    "ideas": 0,
+    "background": 1,
+    "devices": 0
+  },
+  "total": 2
+}

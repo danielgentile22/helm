@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "bad_request",
+    "detail": "status must be one of open, done, dropped"
+  }
+}

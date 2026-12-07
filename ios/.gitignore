@@ -1,0 +1,12 @@
+# Build output
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.DS_Store
+__pycache__/
+
+# Local signing and shipping config (see Local.xcconfig.example and .env.example)
+.env
+Local.xcconfig
+*.mobileprovision

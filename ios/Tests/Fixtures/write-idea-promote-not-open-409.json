@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "conflict",
+    "detail": "only an open idea can be promoted, and this one is done"
+  }
+}

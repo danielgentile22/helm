@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "not_found",
+    "detail": "no idea note has that id"
+  }
+}

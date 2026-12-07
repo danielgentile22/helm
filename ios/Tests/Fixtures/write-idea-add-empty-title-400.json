@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "bad_request",
+    "detail": "a title is 1 to 200 characters, and this one is 0"
+  }
+}

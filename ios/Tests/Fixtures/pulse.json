@@ -1,0 +1,59 @@
+{
+  "ok": false,
+  "checkedAt": "2026-12-07T16:47:28Z",
+  "failing": [
+    {
+      "name": "integrity-check",
+      "since": "2026-12-07T16:47:28Z",
+      "detail": "failed: 2 problems"
+    },
+    {
+      "name": "backup",
+      "since": "2026-12-07T09:00:04Z",
+      "detail": "failed: volume absent"
+    },
+    {
+      "name": "backup",
+      "since": "2026-12-07T16:47:28Z",
+      "detail": "has gone quiet"
+    }
+  ],
+  "routines": [
+    {
+      "name": "integrity-check",
+      "lastRun": "2026-12-07T12:00:00Z",
+      "ok": false,
+      "state": "fail"
+    },
+    {
+      "name": "capture",
+      "lastRun": "2026-12-07T17:30:00Z",
+      "ok": true,
+      "state": "pass"
+    },
+    {
+      "name": "keel-leads",
+      "lastRun": null,
+      "ok": true,
+      "state": "unknown"
+    },
+    {
+      "name": "keel-market",
+      "lastRun": null,
+      "ok": true,
+      "state": "unknown"
+    },
+    {
+      "name": "keel-digest",
+      "lastRun": null,
+      "ok": true,
+      "state": "paused"
+    },
+    {
+      "name": "backup",
+      "lastRun": "2025-12-07T07:00:00Z",
+      "ok": false,
+      "state": "fail"
+    }
+  ]
+}

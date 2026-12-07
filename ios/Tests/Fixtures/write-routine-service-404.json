@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "not_found",
+    "detail": "dashboard is a service, and services are not run or paused from here"
+  }
+}

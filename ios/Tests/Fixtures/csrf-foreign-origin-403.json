@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "forbidden",
+    "detail": "a POST from origin 'https://evil.example' is refused; writes are only taken from this dashboard's own page"
+  }
+}

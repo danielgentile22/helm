@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "bad_request",
+    "detail": "an edit takes any of title, notes, project"
+  }
+}

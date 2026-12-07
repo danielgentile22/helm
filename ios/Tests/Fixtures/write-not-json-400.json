@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "bad_request",
+    "detail": "the body is not JSON: Expecting value: line 1 column 1 (char 0)"
+  }
+}

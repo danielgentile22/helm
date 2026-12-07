@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "bad_request",
+    "detail": "status 'someday' is not one of open, done, dropped, promoted, all"
+  }
+}

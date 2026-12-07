@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "method_not_allowed",
+    "detail": "GET is not allowed on /api/ideas/2026-12-07-pack-the-lisbon-adapter-plugs/status"
+  }
+}

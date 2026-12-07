@@ -1,0 +1,138 @@
+{
+  "produced": "2026-12-07T08:00:00-05:00",
+  "error": null,
+  "refreshing": false,
+  "projects": [
+    {
+      "slug": "keel",
+      "title": "Keel",
+      "note": "Atlas/Projects/Keel.md",
+      "status": "active",
+      "pinned": true,
+      "tracker": "github",
+      "pull_requests_scope": "all",
+      "repos": [
+        {
+          "name": "keel",
+          "path": "~/Projects/keel",
+          "github": "example/keel"
+        }
+      ],
+      "issues": {
+        "open": 2,
+        "by_status": {
+          "ready-for-agent": 1,
+          "open": 1
+        }
+      },
+      "pull_requests": [
+        {
+          "repo": "keel",
+          "number": 7,
+          "title": "Export leads as CSV",
+          "url": "https://github.com/example/keel/pull/7",
+          "draft": false,
+          "ci": "fail",
+          "author": "jordan",
+          "branch": "lead-export"
+        }
+      ],
+      "branches": [
+        {
+          "repo": "keel",
+          "name": "lead-export",
+          "ahead": 2,
+          "at": "2026-12-06T10:00:00+00:00"
+        }
+      ],
+      "last_commit": {
+        "at": "2026-12-06T10:00:00+00:00",
+        "repo": "keel",
+        "subject": "Export leads"
+      },
+      "ideas_open": 1,
+      "problems": []
+    },
+    {
+      "slug": "compiler",
+      "title": "Compiler",
+      "note": "Atlas/Projects/Compiler.md",
+      "status": "active",
+      "pinned": false,
+      "tracker": "scratch",
+      "pull_requests_scope": "mine",
+      "repos": [
+        {
+          "name": "importer",
+          "path": "~/Projects/compiler/importer",
+          "github": "example/compiler-importer"
+        }
+      ],
+      "issues": {
+        "open": 1,
+        "by_status": {
+          "ready-for-agent": 1
+        }
+      },
+      "pull_requests": [],
+      "branches": [],
+      "last_commit": {
+        "at": "2026-12-01T15:00:00+00:00",
+        "repo": "importer",
+        "subject": "Stream PGN headers"
+      },
+      "ideas_open": 2,
+      "problems": []
+    },
+    {
+      "slug": "team-wiki",
+      "title": "Team Wiki",
+      "note": "Atlas/Projects/Team Wiki.md",
+      "status": "dormant",
+      "pinned": false,
+      "tracker": "none",
+      "pull_requests_scope": "all",
+      "repos": [
+        {
+          "name": "team-wiki",
+          "path": "~/Projects/team-wiki",
+          "github": null
+        }
+      ],
+      "issues": null,
+      "pull_requests": [],
+      "branches": [],
+      "last_commit": {
+        "at": "2026-09-20T15:00:00+00:00",
+        "repo": "team-wiki",
+        "subject": "Add onboarding page"
+      },
+      "ideas_open": 0,
+      "problems": [
+        "pull_requests: 'some' is not all or mine; read all"
+      ]
+    },
+    {
+      "slug": "scratchpad",
+      "title": "scratchpad",
+      "note": null,
+      "status": null,
+      "pinned": false,
+      "tracker": "none",
+      "pull_requests_scope": "all",
+      "repos": [
+        {
+          "name": "scratchpad",
+          "path": "~/Projects/scratchpad",
+          "github": null
+        }
+      ],
+      "issues": null,
+      "pull_requests": [],
+      "branches": [],
+      "last_commit": null,
+      "ideas_open": 0,
+      "problems": []
+    }
+  ]
+}
