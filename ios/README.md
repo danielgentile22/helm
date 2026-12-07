@@ -52,6 +52,30 @@ the same.
 It refreshes about every 15 minutes with the app's own token. Tapping it opens Helm, or the
 failing routine or service.
 
+## The Money widget
+
+Long-press the Home Screen, tap Edit, then Add Widget, find Helm and add Helm Money (small or
+medium). It needs no setup: it sends the app token from the same keychain item as Pulse to
+`/api/money` (`docs/money.md`, ADR 0049). Long-press it and choose Edit Widget to pick up to three
+accounts (offered by name and the last four digits) and a period, One week or One month.
+
+- **No accounts chosen**: the net total of every account, assets minus liabilities, as NET.
+- **One account**: its balance as Copilot signs it; a credit card or loan is marked OWED.
+- **Two or three**: the small widget shows their net; the medium one shows a row for each.
+
+Below the balance in the Didone serif are the change and percent over the period, a sparkline,
+and "AS OF h:mm". When something is off the footer says so: STALE (the last good fetch is over
+two hours old, or helm's last run failed), TOKEN REJECTED, NO HELM, HELM ERROR or LOCKED. Every
+failure keeps the last good answer of this sign-in and shows it with that word instead of
+blanking. It refreshes about every 30 minutes, the money routine's pace. A tap opens Helm.
+
+- **The widget kind `HelmMoney` never changes once shipped**, like `HelmPulse`.
+- An account's `id` is stored in the widget's configuration and never displayed.
+- The last good answer lives in the extension's own defaults, keyed to the sign-in ID; signing
+  out forgets it. The gallery shows fictional balances (the demo cast) until the app signs in.
+- Shots from the real views: add `TEST_RUNNER_MONEY_SHOTS=<folder>` to the test command
+  (`MoneyShotTests`, fictional accounts).
+
 ## Signing setup
 
 No team, bundle id or App Store record is written in this folder. Two ignored files hold
@@ -124,6 +148,8 @@ the group in `betaGroups`): linking an existing tester to a new app's group with
   error mapping), `Models/` (tolerant decoders), `Links/HelmLink` (parses and builds
   `helm://`), `Credentials/` (setup text, the shared keychain), `Support/` (lenient decoding,
   helm's time and size wording).
+- `Shared/Money/`: the Money widget's decoder and figures (`MoneyAnswer`), its words
+  (`MoneyFace`) and the fetcher.
 - `Shared/Pulse/`: the widget's pure state decision (`PulseDecision`), its words
   (`PulseFace`) and the fetcher, which keeps the last readable answer in the extension's own
   defaults.
