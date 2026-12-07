@@ -33,6 +33,7 @@ REGISTRY = {
         "integrity-check": {"schedule": "daily 07:00"},
         "capture": {"schedule": "every 30m"},
         "backup": {"schedule": "daily 09:00 and on mount"},
+        "crash-watch": {"schedule": "weekly sun 08:00"},
     },
     "services": {
         "dashboard": {"command": ["dashboard/serve.py", "--no-open"], "throttle_s": 15},
@@ -61,7 +62,8 @@ def run(argv: list[str]) -> str:
 class PlanTest(unittest.TestCase):
     def test_every_routine_and_every_service_gets_one_job(self) -> None:
         labels = [job.label for job in launchd.plan(REGISTRY, ROOT)]
-        self.assertEqual(labels, ["com.helm.integrity-check", "com.helm.capture", "com.helm.backup", "com.helm.dashboard"])
+        self.assertEqual(labels, ["com.helm.integrity-check", "com.helm.capture", "com.helm.backup",
+                                  "com.helm.crash-watch", "com.helm.dashboard"])
 
     def test_the_listing_the_installer_reads_names_every_job_and_can_render_each(self) -> None:
         """Install and uninstall both loop over `--list`, so what the installer can create is
@@ -107,6 +109,16 @@ class PlistTest(unittest.TestCase):
         self.assertEqual(job["StartCalendarInterval"], {"Hour": 9, "Minute": 0})
         self.assertIs(job["StartOnMount"], True)
         self.assertNotIn("StartOnMount", read("com.helm.integrity-check"))
+
+    def test_a_weekly_routine_fires_on_its_day_counted_from_sunday_as_launchd_counts(self) -> None:
+        job = read("com.helm.crash-watch")
+        self.assertEqual(job["StartCalendarInterval"], {"Weekday": 0, "Hour": 8, "Minute": 0})
+        self.assertIs(job["RunAtLoad"], False)
+        monday = {"routines": {"r": {"schedule": "weekly mon 06:30"}}}
+        [only] = launchd.plan(monday, ROOT)
+        self.assertEqual(only.trigger, launchd.Calendar(6, 30, weekday=1))
+        self.assertEqual(only.when, "weekly on mon at 06:30")
+        self.assertNotIn("Weekday", read("com.helm.integrity-check")["StartCalendarInterval"])
 
     def test_an_interval_routine_also_runs_at_load_so_waking_up_refreshes(self) -> None:
         """launchd does not fire a missed StartInterval on wake. Without RunAtLoad a laptop

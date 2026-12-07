@@ -27,7 +27,7 @@ from xml.sax.saxutils import escape
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from schedule import Daily, parse_schedule  # noqa: E402
+from schedule import DAYS, Daily, Weekly, parse_schedule  # noqa: E402
 
 ENGINE = HERE.parent
 PREFIX = "com.helm."
@@ -35,11 +35,13 @@ PREFIX = "com.helm."
 
 @dataclass(frozen=True)
 class Calendar:
-    """Once a day at a local time. launchd fires a missed one on wake, not at the hour.
-    on_mount also fires it whenever any volume mounts; the routine decides if it cares."""
+    """Once a day at a local time, or once a week when `weekday` is set (launchd's numbering,
+    Sunday 0). launchd fires a missed one on wake, not at the hour. on_mount also fires it
+    whenever any volume mounts; the routine decides if it cares."""
     hour: int
     minute: int
     on_mount: bool = False
+    weekday: int | None = None
 
 
 @dataclass(frozen=True)
@@ -81,6 +83,10 @@ def plan(registry: dict, root: Path) -> tuple[Job, ...]:
         if isinstance(schedule, Daily):
             trigger: Trigger = Calendar(schedule.hour, schedule.minute, schedule.on_mount)
             when = f"daily at {schedule.hour:02d}:{schedule.minute:02d}" + (" and on mount" if schedule.on_mount else "")
+        elif isinstance(schedule, Weekly):
+            # Python counts Monday 0, launchd counts Sunday 0.
+            trigger = Calendar(schedule.hour, schedule.minute, weekday=(schedule.weekday + 1) % 7)
+            when = f"weekly on {DAYS[schedule.weekday]} at {schedule.hour:02d}:{schedule.minute:02d}"
         else:
             trigger = Interval(schedule.seconds)
             when = f"every {schedule.seconds // 60} minutes"
@@ -97,10 +103,11 @@ def plan(registry: dict, root: Path) -> tuple[Job, ...]:
 
 def lifecycle(trigger: Trigger) -> str:
     match trigger:
-        case Calendar(hour, minute, on_mount):
+        case Calendar(hour, minute, on_mount, weekday):
             return (f"\t<key>StartCalendarInterval</key>\n"
                     f"\t<dict>\n"
-                    f"\t\t<key>Hour</key><integer>{hour}</integer>\n"
+                    + (f"\t\t<key>Weekday</key><integer>{weekday}</integer>\n" if weekday is not None else "")
+                    + f"\t\t<key>Hour</key><integer>{hour}</integer>\n"
                     f"\t\t<key>Minute</key><integer>{minute}</integer>\n"
                     f"\t</dict>\n"
                     f"\t<key>RunAtLoad</key><false/>"
