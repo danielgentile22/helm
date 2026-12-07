@@ -38,6 +38,7 @@ Life sessions start in the vault, not here. Open this repo only to work on the e
 | `skills/` | `update-vault`, the skill that operates a vault |
 | `models.json` | Model and effort per skill and routine, plus the routine schedules |
 | `demo-vault/` | A vault of fictional data |
+| `ios/` | The native iPhone app and its Helm Pulse widget, a client of the dashboard's JSON (ADR 0047) |
 
 ## Run and verify
 
@@ -50,3 +51,27 @@ Life sessions start in the vault, not here. Open this repo only to work on the e
   Point `HELM_STATE` and `HELM_VAULT_ROOT` at temporary folders when you run the
   Python suites. CI runs all of these on every push.
 - Against the demo vault: `HELM_VAULT_ROOT=demo-vault python3 runner/producers/capture.py --print`.
+- iOS, from `ios/` (macOS only, not in CI): `xcodegen generate` after adding or removing
+  files, then `xcodebuild -project Helm.xcodeproj -scheme Helm -destination 'platform=iOS
+  Simulator,name=iPhone 18 Pro Max' -derivedDataPath build/dd test` (`build` to build).
+  `scripts/testflight.sh --no-upload` proves the archive and export.
+
+## The iOS app
+
+`ios/README.md` holds the app's full behavior rules and gotchas; read them before
+changing `ios/`. The essentials:
+
+- **No identifiers in the repo.** The team, bundle prefix, App Store app id, TestFlight
+  group, key ids and signing values live only in the ignored `ios/Local.xcconfig` and
+  `ios/.env`. Bundle ids are `$(HELM_BUNDLE_PREFIX).helm` and `.helm.widgets`; the keychain
+  group reaches Swift through the `HelmKeychainGroup` Info.plist key, never a literal.
+  Grep `Helm.xcodeproj` after `xcodegen generate`.
+- **The app never changes helm.** Its contract is the server's JSON
+  (`dashboard/README.md`, `docs/pulse.md`); a server change is its own engine commit.
+- **The token is a secret**, kept in one shared keychain item with the base URL, never
+  logged, shown or put in a URL. Only "item not found" is signed out.
+- **The widget kind `HelmPulse` never changes once shipped.**
+- **Ship every app change to TestFlight** with `ios/scripts/testflight.sh` once the app
+  record exists: it needs `main`, a clean `ios/`, and `ios/` pushed to `origin/main`.
+- The debug sign-in stays inside `#if DEBUG`. Never add a capability that needs portal
+  setup (App Groups, iCloud containers) without saying it needs a manual step.

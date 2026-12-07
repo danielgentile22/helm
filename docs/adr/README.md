@@ -71,6 +71,7 @@ project manager over the vault: projects, ideas, background routines and devices
 - [0044](0044-a-widget-reads-health-with-a-bearer-token.md) A widget reads health with a bearer token
 - [0045](0045-the-helm-app-holds-a-device-token.md) The Helm app holds a device token
 - [0046](0046-balances-come-through-claude-and-a-money-token.md) Balances come through Claude, behind a money token of their own
+- [0047](0047-the-phone-app-lives-in-helm-ios.md) The phone app lives in helm/ios
 
 ## Numbering after the merge
 

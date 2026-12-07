@@ -20,6 +20,9 @@ page.
   minutes), a daily integrity check that proves every router pointer in the vault
   still resolves, and a backup that snapshots the vault to a local drive when it is
   mounted.
+- **The iPhone app** (`ios/`). A native SwiftUI client of the dashboard server, with the
+  same four tabs and a Home Screen widget that turns red when a routine breaks. It is
+  built on the Mac and signs with values kept outside the repo.
 
 ## Three homes
 
