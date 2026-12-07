@@ -176,8 +176,9 @@ def app_token(origin: auth.Origin | None, rotate: bool) -> int:
     except OSError:
         copied = False
     if not copied:
-        print(f"dashboard: could not copy the setup text with pbcopy. Read {tokens.TOKEN} directly in "
-              "your own terminal, and type the url above on the line before it", file=sys.stderr)
+        print("dashboard: could not copy the setup text with pbcopy. The token is unchanged: fix "
+              "clipboard access, then run this again without --rotate to copy the same token",
+              file=sys.stderr)
         return 1
     print("the setup text (url, then token) is on the clipboard; paste it into the Helm app")
     return 0
