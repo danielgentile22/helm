@@ -1,0 +1,46 @@
+{
+  "fetchedAt": "2026-12-07T13:00:12Z",
+  "lastError": null,
+  "lastAttemptAt": "2026-12-07T13:00:12Z",
+  "accounts": [
+    {
+      "id": "acct-jordan",
+      "name": "Jordan Checking",
+      "mask": "0042",
+      "type": "depository",
+      "subType": "checking",
+      "institution": "Keel Credit Union",
+      "balance": 1234.5,
+      "history": {
+        "1W": [{"date": "2026-12-01", "balance": 1180}, {"date": "2026-12-04", "balance": 1200}, {"date": "2026-12-07", "balance": 1234.5}],
+        "1M": [{"date": "2026-11-08", "balance": 990.25}, {"date": "2026-12-07", "balance": 1234.5}]
+      }
+    },
+    {
+      "id": "acct-priya-card",
+      "name": "Priya Visa",
+      "mask": "3316",
+      "type": "credit",
+      "subType": "credit card",
+      "institution": "Keel Credit Union",
+      "balance": 200,
+      "history": {
+        "1W": [{"date": "2026-12-01", "balance": 100}, {"date": "2026-12-07", "balance": 200}],
+        "1M": []
+      }
+    },
+    {
+      "id": "acct-lisbon",
+      "name": "Lisbon Trip Savings",
+      "mask": "",
+      "type": "depository",
+      "subType": "savings",
+      "institution": "",
+      "balance": 500,
+      "history": {
+        "1W": [{"date": "2026-12-04", "balance": 450}, {"date": "bad"}, {"date": "2026-12-07", "balance": 500}]
+      }
+    },
+    {"name": "No id, dropped alone", "balance": 9}
+  ]
+}

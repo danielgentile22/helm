@@ -25,6 +25,7 @@ final class DecodingTests: XCTestCase {
             case "devices.json": _ = try JSONDecoder().decode(DevicesResponse.self, from: data)
             case "alerts.json", "alerts-after-dismiss.json": _ = try JSONDecoder().decode(AlertsResponse.self, from: data)
             case "pulse.json": _ = try JSONDecoder().decode(Pulse.self, from: data)
+            case "money.json": _ = try JSONDecoder().decode(MoneyAnswer.self, from: data)
             case "write-alert-dismiss-200.json": _ = try JSONDecoder().decode(AlertWrite.self, from: data)
             case _ where name.hasPrefix("write-idea-") && (name.contains("200") || name.contains("201")):
                 _ = try JSONDecoder().decode(IdeaWrite.self, from: data)

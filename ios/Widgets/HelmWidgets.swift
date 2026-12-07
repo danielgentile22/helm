@@ -5,6 +5,7 @@ import WidgetKit
 struct HelmWidgetBundle: WidgetBundle {
     var body: some Widget {
         PulseWidget()
+        MoneyWidget()
     }
 }
 
