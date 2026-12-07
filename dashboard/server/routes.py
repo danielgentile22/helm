@@ -511,9 +511,10 @@ def t3_threads(request: Request, m: "re.Match[str]") -> Response:
 
 
 # `app` rows take a passkey session or the Helm app's token over the tailnet (ADR 0045): the
-# four tabs' reads and writes. The web push rows stay `tailnet`, passkey only, because they
-# exist for the web page's service worker. `/api/pulse` takes the pulse token or the app
-# token (ADR 0044, ADR 0045).
+# reads and writes the native app uses. The desk's two feeds and the web push rows stay
+# `tailnet`, passkey only: the desk is a web page the app does not draw, the threads feed
+# carries personal thread titles, and the push rows exist for the web page's service
+# worker. `/api/pulse` takes the pulse token or the app token (ADR 0044, ADR 0045).
 ROUTES: tuple[Route, ...] = (
     Route("GET", re.compile(r"^/api/health$"), "app", health),
     Route("GET", re.compile(r"^/api/projects$"), "app", projects_list),
@@ -522,8 +523,8 @@ ROUTES: tuple[Route, ...] = (
     Route("GET", re.compile(r"^/api/ideas$"), "app", ideas_list),
     Route("GET", re.compile(r"^/api/background$"), "app", background_tab),
     Route("GET", re.compile(r"^/api/devices$"), "app", devices_tab),
-    Route("GET", re.compile(r"^/api/machine/usage$"), "app", machine_usage),
-    Route("GET", re.compile(r"^/api/t3/threads$"), "app", t3_threads),
+    Route("GET", re.compile(r"^/api/machine/usage$"), "tailnet", machine_usage),
+    Route("GET", re.compile(r"^/api/t3/threads$"), "tailnet", t3_threads),
     Route("GET", re.compile(r"^/api/pulse$"), "token", helm_pulse_route),
     Route("POST", re.compile(r"^/api/ideas$"), "app", idea_add),
     Route("POST", re.compile(r"^/api/ideas/(?P<id>\d{4}-\d\d-\d\d-[a-z0-9-]+)/status$"), "app", idea_status),

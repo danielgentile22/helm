@@ -39,14 +39,15 @@ IDEA = "2026-12-01-book-the-lisbon-flights"
 APP_ROWS = (
     ("GET", "/api/health"), ("GET", "/api/projects"), ("GET", "/api/projects/keel"),
     ("POST", "/api/projects/refresh"), ("GET", "/api/ideas"), ("GET", "/api/background"),
-    ("GET", "/api/devices"), ("GET", "/api/machine/usage"), ("GET", "/api/t3/threads"),
-    ("POST", "/api/ideas"), ("POST", f"/api/ideas/{IDEA}/status"), ("POST", f"/api/ideas/{IDEA}/due"),
+    ("GET", "/api/devices"), ("POST", "/api/ideas"), ("POST", f"/api/ideas/{IDEA}/status"), ("POST", f"/api/ideas/{IDEA}/due"),
     ("POST", f"/api/ideas/{IDEA}/promote"), ("POST", f"/api/ideas/{IDEA}/edit"),
     ("POST", "/api/routines/capture/run"), ("POST", "/api/routines/capture/pause"),
     ("POST", "/api/routines/capture/resume"), ("GET", "/api/alerts"),
     ("POST", "/api/alerts/routine:backup/dismiss"),
 )
 PUSH_ROWS = (("GET", "/api/push/key"), ("POST", "/api/push/subscribe"), ("POST", "/api/push/unsubscribe"))
+# The desk's two feeds: passkey only, since the native app does not draw the desk.
+DESK_ROWS = (("GET", "/api/machine/usage"), ("GET", "/api/t3/threads"))
 
 
 def ok(request: app.Request, m: "re.Match[str]") -> app.Response:
@@ -91,7 +92,7 @@ class GateTest(TokenFiles):
 
     def test_every_app_row_has_a_sample(self) -> None:
         rows = [r for r in routes.ROUTES if r.reach == "app"]
-        self.assertEqual(len(rows), 17)
+        self.assertEqual(len(rows), 15)
         for row in rows:
             with self.subTest(row=row.pattern.pattern):
                 self.assertTrue([p for m, p in APP_ROWS if m == row.method and row.pattern.match(p)])
@@ -139,6 +140,20 @@ class GateTest(TokenFiles):
                 self.assertEqual(self.knock(method, path, bearer=token).status, 401)
         self.assertEqual(self.knock("POST", "/api/push/test", bearer=token).status, 403)
 
+    def test_the_app_token_is_refused_on_the_desk_feeds_and_a_session_still_opens_them(self) -> None:
+        token = app_token.rotate()
+        session = auth.mint_session()
+        for method, path in DESK_ROWS:
+            with self.subTest(path=path):
+                request = app.Request(method, path, {}, b"", "127.0.0.1", 8642)
+                self.assertEqual(app.reach_of(request, routes.ROUTES), "tailnet")
+                out = self.knock(method, path, bearer=token)
+                self.assertEqual(out.status, 401)
+                self.assertEqual(json.loads(out.body)["error"]["code"], "unauthorized")
+                self.assertEqual(self.knock(method, path, bearer=token, cookie="stale").status, 401)
+                self.assertEqual(self.knock(method, path, cookie=session).status, 200)
+                self.assertEqual(self.knock(method, path, door="loopback").status, 200)
+
     def test_the_token_rows_401_names_both_tokens(self) -> None:
         app_token.rotate()
         out = self.knock("GET", "/api/pulse", bearer="wrong")
@@ -160,7 +175,7 @@ class GateTest(TokenFiles):
     def test_the_pulse_token_opens_no_app_row_and_no_push_row(self) -> None:
         app_token.rotate()
         pulse = helm_pulse.rotate()
-        for method, path in APP_ROWS + PUSH_ROWS:
+        for method, path in APP_ROWS + PUSH_ROWS + DESK_ROWS:
             with self.subTest(path=path):
                 self.assertEqual(self.knock(method, path, bearer=pulse).status, 401)
 
