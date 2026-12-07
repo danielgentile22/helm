@@ -127,8 +127,8 @@ class CheckTest(unittest.TestCase):
             doc["api"][key]["workflow_runs"][0]["run_started_at"] = "2026-11-07T11:40:00Z"
         v = self.verdict(doc)
         self.assertEqual(v.errors, ())
-        self.assertEqual(v.lines[0], "account: GitHub Actions is not starting jobs: The job was not started because "
-                                     "your account is locked due to a billing issue (compiler, priya-site)")
+        self.assertEqual(v.lines[0], "account: GitHub Actions starts no jobs, the account is locked for billing "
+                                     "(2 repos: compiler, priya-site)")
         self.assertEqual(sum(line.startswith("account:") for line in v.lines), 1)
         self.assertFalse([line for line in v.lines if line.startswith("priya-site")])
         self.assertNotIn('compiler: "CI" failed on main, 3 hours ago', v.lines)
@@ -143,8 +143,8 @@ class CheckTest(unittest.TestCase):
         orphan(doc, "keel", "trunk", 205)
         orphan(doc, "priya-site", "main", 305)
         v = self.verdict(doc)
-        self.assertTrue(v.lines[0].startswith("account: GitHub Actions is not starting jobs in several repos at once"))
-        self.assertTrue(v.lines[0].endswith("(compiler, keel, priya-site)"))
+        self.assertEqual(v.lines[0], "account: GitHub Actions starts no jobs in several repos at once, likely an "
+                                     "account problem (3 repos: compiler, keel, priya-site)")
         self.assertIn('compiler: "CI" failed on main, 3 hours ago', v.lines)
         self.assertNotIn('compiler: "Nightly" runs daily but last succeeded 4 days ago', v.lines)
 

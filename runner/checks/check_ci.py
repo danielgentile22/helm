@@ -53,7 +53,7 @@ SCHEDULE_SLACK = timedelta(hours=1)  # GitHub starts scheduled runs late under l
 FAILED = {"failure": "failed", "timed_out": "timed out", "startup_failure": "could not start"}
 BILLING = re.compile(r"billing|spending limit|account is locked|payments? (have|has) failed", re.I)
 ANNOTATED_JOBS = 2  # failed jobs per run whose annotations are read for an account problem
-MAX_LINE = 200
+MAX_LINE = 400
 
 
 # --- Reading GitHub -------------------------------------------------------------------------
@@ -417,18 +417,20 @@ def account_problem(readings: list[RepoReading]) -> tuple[Problem | None, set[st
     billing annotation on any repo is proof, and then every repo whose runs could not start
     is the same lock. Without it, jobless startup failures in several repos at once still
     point at the account rather than at each repo."""
-    billing = next((r.billing for r in readings if r.billing), None)
+    billing = any(r.billing for r in readings)
     unstarted = {r.name for r in readings if r.unstarted}
     if billing:
         covered = unstarted | {r.name for r in readings if r.billing}
-        what = f"GitHub Actions is not starting jobs: {billing.rstrip('.')}"
+        what = "GitHub Actions starts no jobs, the account is locked for billing"
     elif len(unstarted) >= UNSTARTED_REPOS_FOR_ACCOUNT:
         covered = unstarted
-        what = "GitHub Actions is not starting jobs in several repos at once, which points at the account (billing or a lock)"
+        what = "GitHub Actions starts no jobs in several repos at once, likely an account problem"
     else:
         return None, set()
-    names = ", ".join(sorted(covered))
-    return Problem("account:billing" if billing else "account:unstarted", f"account: {what} ({names})"), covered
+    n = len(covered)
+    names = ", ".join(sorted(covered, key=str.lower))
+    return (Problem("account:billing" if billing else "account:unstarted",
+                    f"account: {what} ({n} repo{'' if n == 1 else 's'}: {names})"), covered)
 
 
 @dataclass(frozen=True)

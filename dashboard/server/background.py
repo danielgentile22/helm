@@ -26,7 +26,7 @@ Result = Literal["pass", "fail", "paused", "unknown"]
 PASSING = {"pass", "ok", "fresh", "away"}
 LOG_LINES = 40
 PROBLEM_LINES = 30
-PROBLEM_CHARS = 240
+PROBLEM_CHARS = 400
 LOG_READ_BYTES = 64 * 1024
 
 
