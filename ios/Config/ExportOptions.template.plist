@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The shared ship fills the $(NAME) tokens at ship time: the team and bundle prefix from
+<!-- The shared ship fills the tokens at ship time: the team and bundle prefix from
      the build settings (Local.xcconfig), the certificate from ~/.appstoreconnect/signing.env.
      The filled copy goes to build/ios-ship/ and is never committed. -->
 <plist version="1.0">
