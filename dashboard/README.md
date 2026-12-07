@@ -42,6 +42,7 @@ nothing more.
 | POST | `/api/push/subscribe` | the browser's `PushSubscription.toJSON()`. 200 with `{"changed"}`; the same endpoint twice keeps one row |
 | POST | `/api/push/unsubscribe` | `{endpoint}`. 200 with `{"changed"}` |
 | GET | `/api/pulse` | whether every routine and service is healthy, for a widget. **token**: the pulse token or the app token (`docs/pulse.md`) |
+| GET | `/api/money` | the owner's Copilot Money balances from the money routine's last good fetch, for the Pidgets Money widget. **money**: the money token only (`docs/money.md`) |
 | POST | `/api/push/test` | **loopback only**. Sends "Test notification from helm" to every subscription and answers `{"sent", "removed", "failed"}` |
 | GET | `/*` | `dist/`, with `index.html` for any path without a dot. **open**, so a phone with no session can load the page |
 | POST | `/auth/register/options`, `/auth/register/verify` | the passkey enrollment ceremony, gated by the one shot token from `serve.py --enroll` |
@@ -55,13 +56,14 @@ nothing.
 
 Errors are one shape everywhere: `{"error": {"code", "detail"}}`. The routes of the
 retired interface are in git history. Every `/api` row is free on loopback. Over the
-tailnet each has one of three reaches (ADR 0016, ADR 0038, ADR 0044, ADR 0045):
+tailnet each has one of four reaches (ADR 0016, ADR 0038, ADR 0044, ADR 0045, ADR 0046):
 
 | Reach | Over the tailnet it takes | Rows |
 |---|---|---|
 | `app` | a passkey session, or `Authorization: Bearer` with the app token | every row above that the four tabs use: `/api/health`, the projects, ideas, routines and alerts rows, `/api/background` and `/api/devices` |
 | `tailnet` | a passkey session only | the desk's feeds, `/api/machine/usage` and `/api/t3/threads`, which the native app does not use, and `/api/push/key`, `/api/push/subscribe`, `/api/push/unsubscribe`, which exist for the web page's service worker |
 | `token` | `Authorization: Bearer` with the pulse token or the app token, no session | `/api/pulse` |
+| `money` | `Authorization: Bearer` with the money token, nothing else | `/api/money` |
 
 `/api/push/test` is loopback only, and the page and `/auth/*` are open.
 
@@ -425,7 +427,7 @@ under `src/`, `index.html`, `public/`, `package.json` or `vite.config.ts` is new
 | `server/pulse.py`, `server/t3.py` | the desk's two feeds: usage every 2 seconds while someone is looking, and T3's threads through a read-only session |
 | `server/control.py` | run now, pause and resume a routine, convergent from any state between the two |
 | `server/auth.py`, `server/passkey.py` | the passkey rows, and WebAuthn verification (ES256 on P-256) in the standard library |
-| `server/bearer.py`, `server/app_token.py`, `server/helm_pulse.py` | a bearer token in a file under `~/.helm`, the Helm app's token, and Helm Pulse with its token |
+| `server/bearer.py`, `server/app_token.py`, `server/helm_pulse.py`, `server/money.py` | a bearer token in a file under `~/.helm`, the Helm app's token, Helm Pulse with its token, and the Money widget's balances with theirs |
 | `server/test_*.py` | `python3 -m unittest discover -s dashboard/server -p 'test_*.py'` |
 | `src/App.svelte`, `src/app.css` | the shell: header, the tab rail or tab bar, the colour tokens |
 | `src/lib/` | `api.ts` (the contract above as types, one `fetchJson`), `route.svelte.ts` (the URL is the state), `poll.svelte.ts` (each open tab refetches every 60 seconds and on focus), `auth.ts` (the sign in ceremony), `ideas.svelte.ts` (an idea list's writes, drawn before the server answers, with undo), `time.ts` |

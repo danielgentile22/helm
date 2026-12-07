@@ -70,6 +70,7 @@ project manager over the vault: projects, ideas, background routines and devices
 - [0043](0043-the-desk-reads-a-finished-run-for-background-work.md) The desk reads a finished run's last items for background work
 - [0044](0044-a-widget-reads-health-with-a-bearer-token.md) A widget reads health with a bearer token
 - [0045](0045-the-helm-app-holds-a-device-token.md) The Helm app holds a device token
+- [0046](0046-balances-come-through-claude-and-a-money-token.md) Balances come through Claude, behind a money token of their own
 
 ## Numbering after the merge
 
