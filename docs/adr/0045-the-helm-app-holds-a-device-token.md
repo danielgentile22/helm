@@ -23,10 +23,10 @@ so a rotation retires the old token at once with no restart. No file means every
 refused. The file handling is one small module, `bearer.py`, shared with the pulse token,
 whose behavior is unchanged.
 
-Every row the four tabs use moves to `app`:
+Every row the four tabs use moves to `app`, and no other row:
 
 - reads: `GET /api/health`, `/api/projects`, `/api/projects/<slug>`, `/api/ideas`,
-  `/api/background`, `/api/devices`, `/api/machine/usage`, `/api/t3/threads`, `/api/alerts`
+  `/api/background`, `/api/devices`, `/api/alerts`
 - writes: `POST /api/projects/refresh`, `/api/ideas`, `/api/ideas/<id>/status`,
   `/api/ideas/<id>/due`, `/api/ideas/<id>/promote`, `/api/ideas/<id>/edit`,
   `/api/routines/<name>/run`, `/pause` and `/resume`, `/api/alerts/<key>/dismiss`
@@ -41,6 +41,11 @@ stay `tailnet`, passkey only. They exist so the web page's service worker can re
 Web Push; a native app is notified another way and has no use for them, and a stolen app
 token should not be able to subscribe a stranger's endpoint to the owner's alerts.
 `POST /api/push/test` stays loopback. `/auth/*` is unchanged.
+
+The desk's two feeds (`GET /api/machine/usage` and `GET /api/t3/threads`, ADR 0042) stay
+`tailnet` too. They feed the desk, a web page on a spare phone, not the four tabs, and the
+native app does not draw it. The threads feed carries the titles of personal T3 threads, so
+a stolen app token should not read it.
 
 A write from a native app carries no `Origin` and no `Sec-Fetch-Site`, so the cross-site
 check (ADR 0025) lets it through and the bearer alone judges it. That check is not
@@ -74,8 +79,9 @@ the pulse token rather than let it into an `app` row.
 
 - A stolen app token, on the tailnet, can do what the four tabs do: read projects, ideas,
   routines, devices and alerts, add and change ideas, promote an idea to an issue, run,
-  pause and resume routines, and dismiss alerts. It cannot subscribe to push, cannot reach
-  a loopback row, and cannot mint a passkey. Rotation is one command and needs no restart.
+  pause and resume routines, and dismiss alerts. It cannot read the desk's feeds, cannot
+  subscribe to push, cannot reach a loopback row, and cannot mint a passkey. Rotation is
+  one command and needs no restart.
 - Over the tailnet a passkey session still opens every `app` row, so the web page is
   unchanged.
 - `/auth/me` answers about the passkey session only. The app learns whether its token is

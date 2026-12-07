@@ -59,8 +59,8 @@ tailnet each has one of three reaches (ADR 0016, ADR 0038, ADR 0044, ADR 0045):
 
 | Reach | Over the tailnet it takes | Rows |
 |---|---|---|
-| `app` | a passkey session, or `Authorization: Bearer` with the app token | every row above that the four tabs and the desk use |
-| `tailnet` | a passkey session only | `/api/push/key`, `/api/push/subscribe`, `/api/push/unsubscribe`, which exist for the web page's service worker |
+| `app` | a passkey session, or `Authorization: Bearer` with the app token | every row above that the four tabs use: `/api/health`, the projects, ideas, routines and alerts rows, `/api/background` and `/api/devices` |
+| `tailnet` | a passkey session only | the desk's feeds, `/api/machine/usage` and `/api/t3/threads`, which the native app does not use, and `/api/push/key`, `/api/push/subscribe`, `/api/push/unsubscribe`, which exist for the web page's service worker |
 | `token` | `Authorization: Bearer` with the pulse token or the app token, no session | `/api/pulse` |
 
 `/api/push/test` is loopback only, and the page and `/auth/*` are open.
@@ -373,9 +373,10 @@ rotation needs no restart.
 
 The app sends `Authorization: Bearer <token>` on every `app` row and on `/api/pulse`. A
 missing or wrong token is `401` with `{"error": {"code": "unauthorized", "detail"}}`. The
-token opens no push row (401) and no loopback row (403). The app sends no `Origin`, which
-the cross-site check lets through; a write that does carry a foreign `Origin` is refused
-whatever credential it holds. `/auth/me` reports the passkey session only, so the app
+token opens neither desk feed (`/api/machine/usage`, `/api/t3/threads`) and no push row
+(401), and no loopback row (403). The app sends no `Origin`, which the cross-site check
+lets through; a write that does carry a foreign `Origin` is refused whatever credential it
+holds. `/auth/me` reports the passkey session only, so the app
 checks its token by reading `/api/health`.
 
 `authorize` is the first statement of dispatch. It checks the peer (127.0.0.1 or `::1`)
