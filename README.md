@@ -18,8 +18,8 @@ page.
 - **Routines** (`runner/`). launchd jobs generated from `models.json`: capture
   (deterministic producers that read ideas, schedules and git state every 30
   minutes), a daily integrity check that proves every router pointer in the vault
-  still resolves, and a backup that snapshots the vault to a local drive when it is
-  mounted.
+  still resolves, and a backup that snapshots the vault, and every repo under
+  `~/Projects` with no remote, to a local drive when it is mounted.
 - **The iPhone app** (`ios/`). A native SwiftUI client of the dashboard server, with the
   same four tabs and a Home Screen widget that turns red when a routine breaks. It is
   built on the Mac and signs with values kept outside the repo.
