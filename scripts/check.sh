@@ -26,6 +26,9 @@ ROOT=$PWD
 # on 2026-12-07 a pre-push run set core.bare and a fake user in helm's own config.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX \
 	GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_QUARANTINE_PATH
+# A fix session helm starts runs with HELM_NO_SESSION_NOTE=1, which turns the session note
+# hook off and would fail its own tests in every check that session runs.
+unset HELM_NO_SESSION_NOTE
 
 usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; }
 
