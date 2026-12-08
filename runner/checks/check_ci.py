@@ -37,6 +37,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -54,6 +55,11 @@ FAILED = {"failure": "failed", "timed_out": "timed out", "startup_failure": "cou
 BILLING = re.compile(r"billing|spending limit|account is locked|payments? (have|has) failed", re.I)
 ANNOTATED_JOBS = 2  # failed jobs per run whose annotations are read for an account problem
 MAX_LINE = 400
+# The routine runs at load, so at boot it can start before DNS works. gh's own words for a
+# connection it could not make are retried for this long before the read counts as failed.
+NETWORK_WAIT_S = 120
+NETWORK_POLL_S = 10
+NO_NETWORK = re.compile(r"check your internet connection|error connecting to", re.I)
 
 
 # --- Reading GitHub -------------------------------------------------------------------------
@@ -450,9 +456,24 @@ class Verdict:
         return hashlib.sha256(keys.encode()).hexdigest()[:12]
 
 
-def check(gh: GitHub, now: datetime) -> Verdict:
+def first_contact(gh: GitHub, sleep=time.sleep) -> str:
+    """The signed-in login, waiting up to NETWORK_WAIT_S for a network that is not up yet.
+    Only a connection gh could not make is retried: a refused sign-in or any HTTP answer
+    fails at once, and a network still down after the wait fails like any other read."""
+    waited = 0
+    while True:
+        try:
+            return gh.login()
+        except GhError as e:
+            if e.status is not None or not NO_NETWORK.search(str(e)) or waited >= NETWORK_WAIT_S:
+                raise
+        sleep(NETWORK_POLL_S)
+        waited += NETWORK_POLL_S
+
+
+def check(gh: GitHub, now: datetime, sleep=time.sleep) -> Verdict:
     """Raises GhError only when the account itself cannot be read."""
-    login = gh.login()
+    login = first_contact(gh, sleep)
     repos = [r for r in gh.repos() if not r.get("isArchived") and not r.get("isFork")]
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         readings = list(pool.map(lambda r: read_repo(gh, r, now), repos))

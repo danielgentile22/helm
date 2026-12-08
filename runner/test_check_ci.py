@@ -244,6 +244,38 @@ class MainTest(unittest.TestCase):
         self.assertTrue(out.startswith("FAIL  could not read the account"))
 
 
+class FirstContactTest(unittest.TestCase):
+    """At boot the routine can start before DNS works: gh's connection error waits, nothing else does."""
+
+    OFFLINE = GhError("api user", None, "check your internet connection or https://githubstatus.com")
+
+    def login_failing(self, *errors: GhError) -> mock.Mock:
+        gh = mock.Mock()
+        gh.login.side_effect = [*errors, "jordan"]
+        return gh
+
+    def test_a_network_that_comes_up_during_the_wait_is_read(self) -> None:
+        slept: list[int] = []
+        gh = self.login_failing(self.OFFLINE, self.OFFLINE)
+        self.assertEqual(check_ci.first_contact(gh, slept.append), "jordan")
+        self.assertEqual(slept, [check_ci.NETWORK_POLL_S] * 2)
+
+    def test_a_network_still_down_after_the_wait_fails(self) -> None:
+        slept: list[int] = []
+        gh = mock.Mock()
+        gh.login.side_effect = self.OFFLINE
+        with self.assertRaises(GhError):
+            check_ci.first_contact(gh, slept.append)
+        self.assertEqual(sum(slept), check_ci.NETWORK_WAIT_S)
+
+    def test_a_refused_sign_in_fails_without_waiting(self) -> None:
+        slept: list[int] = []
+        gh = self.login_failing(GhError("api user", 401, "gh: Bad credentials (HTTP 401)"))
+        with self.assertRaises(GhError):
+            check_ci.first_contact(gh, slept.append)
+        self.assertEqual(slept, [])
+
+
 GH_STUB = """#!/bin/bash
 [ -f "$STUB_GH_FAILS" ] && { echo "gh: Bad credentials (HTTP 401)" >&2; exit 1; }
 case "$1 $2" in
@@ -272,6 +304,7 @@ class RoutineTest(unittest.TestCase):
         (self.bin / "gh").write_text(GH_STUB)
         (self.bin / "gh").chmod(0o755)
         self.fails = root / "gh-fails"
+        self.slept = self.stub_boot(86400)  # never the real uptime, or a fresh boot would sleep
 
     def run_routine(self) -> tuple[int, dict]:
         env = {"HOME": str(self.home), "PATH": f"{self.bin}:{os.environ['PATH']}", "HELM_STATE": str(self.state),
@@ -290,6 +323,27 @@ class RoutineTest(unittest.TestCase):
         rc, status = self.run_routine()
         self.assertEqual((rc, status["result"]), (1, "fail"))
         self.assertIn("HTTP 401", status["problems"][0])
+
+    def stub_boot(self, seconds_ago: int) -> Path:
+        """A sysctl that says the machine booted that long ago, and a sleep that only records."""
+        slept = self.bin.parent / "slept"
+        (self.bin / "sysctl").write_text(
+            f'#!/bin/bash\necho "{{ sec = $(( $(date +%s) - {seconds_ago} )), usec = 0 }} Mon Dec  7 19:56:08 2026"\n')
+        (self.bin / "sleep").write_text(f'#!/bin/bash\necho "$1" >> "{slept}"\n')
+        for name in ("sysctl", "sleep"):
+            (self.bin / name).chmod(0o755)
+        return slept
+
+    def test_a_run_just_after_boot_waits_for_the_machine_to_settle(self) -> None:
+        self.stub_boot(60)
+        rc, status = self.run_routine()
+        self.assertEqual((rc, status["result"]), (0, "pass"))
+        self.assertAlmostEqual(int(self.slept.read_text()), 240, delta=5)
+
+    def test_a_run_long_after_boot_does_not_wait(self) -> None:
+        self.stub_boot(3600)
+        self.assertEqual(self.run_routine()[0], 0)
+        self.assertFalse(self.slept.exists())
 
 
 if __name__ == "__main__":

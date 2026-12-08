@@ -22,6 +22,19 @@ ENGINE="$(cd "$(dirname "$0")/../.." && pwd)"
 # Alerts read the status written below, after this run has printed its output (ADR 0039).
 trap 'python3 "$ENGINE/runner/alerts.py"' EXIT
 
+# The job runs at load, so at boot it would read this Mac's own self-hosted runners while
+# they are still reconnecting (GitHub holds the old session for a minute or two) and flag
+# them offline for six hours. A run in the first BOOT_SETTLE_S after boot waits out the
+# rest. kern.boottime is macOS; where it is missing there is nothing to wait for.
+BOOT_SETTLE_S=300
+boot=$(sysctl -n kern.boottime 2>/dev/null | sed -n 's/^{ sec = \([0-9]*\),.*/\1/p')
+if [ -n "$boot" ]; then
+	up=$(($(date +%s) - boot))
+	if [ "$up" -ge 0 ] && [ "$up" -lt "$BOOT_SETTLE_S" ]; then
+		sleep $((BOOT_SETTLE_S - up))
+	fi
+fi
+
 # macOS ships no timeout(1). perl's alarm is the portable stand-in; a full read of the
 # account takes well under a minute.
 out=$(perl -e 'alarm 600; exec @ARGV' python3 "$ENGINE/runner/checks/check_ci.py" --status 2>&1)

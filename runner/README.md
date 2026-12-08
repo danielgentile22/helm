@@ -289,6 +289,12 @@ turns red and the alert pushes, but no fix session starts. The status also carri
 again when the set of problems changes, not when an age in a line ticks over. A part of the
 account it cannot read is an `ERROR` line and a `fail`.
 
+The routine runs at load, so at boot it can start before the machine is ready. A run in the
+first five minutes after boot waits out the rest, because this Mac's own self-hosted runners
+take a minute or two to reconnect and would read as offline until the next run. And when
+`gh` says it could not connect at all, the first read retries every 10 seconds for up to two
+minutes, then fails as before. A refused sign-in or any HTTP answer fails at once.
+
 ```sh
 python3 runner/checks/check_ci.py           # the verdict now, nothing written
 launchctl kickstart -k gui/$(id -u)/com.helm.ci-health
