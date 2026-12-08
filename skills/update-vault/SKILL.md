@@ -17,7 +17,7 @@ Run from `~/Vault`. Follow the vault `CLAUDE.md` conventions (frontmatter, super
 | `/update-vault status <project> <status> [why]` or a sentence like "I stopped on X" | Status change (below) |
 | `/update-vault idea <sentence>`, "add an idea", or a sentence that is a commitment ("I need to book the Lisbon flights by Friday", "remind me to file the expense report") | Add an idea (below) |
 | "I did X", "X is done", "drop X", "never mind X", "move X to Friday" | Change an idea (below) |
-| `/update-vault inbox` | Prune `Inbox/` per the retention rules in the vault's `CLAUDE.md`, which win over this list: `Inbox/runs/integrity/` 30 days, `Inbox/runs/crash-watch/` 30 days, `Inbox/helm2-phone-chats/` 30 days. List what would go, delete on Daniel's yes |
+| `/update-vault inbox` | Prune `Inbox/` per the retention rules in the vault's `CLAUDE.md`, which win over this list: `Inbox/runs/integrity/` 30 days, `Inbox/runs/crash-watch/` 30 days, `Inbox/runs/doctor/` 30 days, `Inbox/runs/branch-hygiene/` 30 days, `Inbox/helm2-phone-chats/` 30 days. List what would go, delete on Daniel's yes |
 | `/update-vault all` | All three, in that order |
 
 ## Scan

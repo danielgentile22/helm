@@ -154,6 +154,11 @@ class KindsTest(AlertTest):
         self.status("integrity-check", {**found, "last_run": alerts.stamp(self.now), "fingerprint": "bbb222"})
         self.run_once()
         self.assertEqual(len(self.send.sent), 2)
+        # A weekly report beside the fingerprint (the doctor's) does not push the same set again.
+        self.status("integrity-check", {**found, "last_run": alerts.stamp(self.now), "fingerprint": "bbb222",
+                                        "report": "Inbox/runs/doctor/2026-09-27.md"})
+        self.run_once()
+        self.assertEqual(len(self.send.sent), 2)
 
     def test_a_result_that_carries_a_path_stays_out_of_the_title(self) -> None:
         self.status("backup", {"ran": alerts.stamp(self.now), "result": "failed: cannot write /Volumes/Drive/x"})

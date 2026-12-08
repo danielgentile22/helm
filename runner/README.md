@@ -60,6 +60,8 @@ runner/
 | `crash-watch` | weekly sun 08:00 | sonnet, low | Runs `checks/check_crashes.py` over this Mac's crash reports for the past seven days. Writes a report only when something is wrong: a kernel panic, watchdog reset or unexpected shutdown, a process with five or more crashes, a crash loop, or a process that newly started crashing. Its status says `flagged`, not `fail` (ADR 0050) |
 | `ci-health` | every 6h | none | Runs `checks/check_ci.py` over every repo the `gh` account owns: failing latest runs, a lock on the whole account, scheduled workflows that stopped succeeding, jobs no runner took, offline self-hosted runners, old Dependabot pull requests. Its status says `flagged` with one line per problem, which the card lists |
 | `service-health` | every 5m | none | Runs `services.py probe --status` over every service in the service catalog: loaded, running, answering its health address, tailscale serve mapped, restarts in the last hour. A down service alerts as `service:<name>`; the routine fails only on a broken spec. See Services |
+| `doctor` | weekly sun 08:30 | none | Runs the skills repo's environment doctor with no terminal and parses its probe lines. A failing probe makes the status `flagged`, alerting only when a probe fails that was not failing the run before. Writes `Inbox/runs/doctor/<day>.md` when any probe fails or needs a manual step |
+| `branch-hygiene` | weekly sun 09:30 | none | Runs `checks/branch_hygiene.py` over every repo under `~/Projects`: deletes local branches merged into the default branch and removes clean worktrees whose branch is merged. Unmerged work is never touched, only listed in `Inbox/runs/branch-hygiene/<day>.md`. Always a `pass` unless a repo cannot be read. ADR 0052 |
 | `doorbook-listings` | daily 06:30 | none | Runs the doorbook project's `scripts/listings/check.py`: checks the online listing of each house the phone marked for sale and records for sale, under contract, sold or off market. The addresses stay in `~/.helm/doorbook`. ADR 0040 |
 | `doorbook-market` | daily 06:00 | none | Runs the doorbook project's `scripts/market/sweep.py`: reads every listing in the area, for sale, under contract and sold, with agent and brokerage, into `~/.helm/doorbook/market.json`. A site that blocks the request is skipped, not failed. No Claude call. ADR 0040 |
 | `doorbook-debrief` | daily 21:00 | sonnet, medium | Runs the doorbook project's `scripts/debrief/debrief.py`: one headless Claude call with no tools over the latest finished work day's log, writing the debrief the phone's Review tab shows to `~/.helm/doorbook/debrief.json`. A day off writes nothing, and a day already debriefed is skipped without a call. ADR 0040 |
@@ -289,6 +291,63 @@ account it cannot read is an `ERROR` line and a `fail`.
 ```sh
 python3 runner/checks/check_ci.py           # the verdict now, nothing written
 launchctl kickstart -k gui/$(id -u)/com.helm.ci-health
+```
+
+## Doctor
+
+The skills repo keeps an environment doctor (`scripts/doctor/doctor.sh`): one probe per
+setup rule, each ending PASS, FAIL or MANUAL, which catches drift only when someone runs it.
+`checks/check_doctor.py` runs it weekly from `$HELM_SKILLS_ROOT` (default `~/Projects/skills`)
+with stdin from `/dev/null` and in a session of its own, so no probe can wait on a terminal,
+and parses its text: `== <section>` lines, one line per probe, and the closing
+`== N pass, N fail, N manual`, which must agree with the lines. Probes are named
+`<section>/<probe>`.
+
+A failing probe is drift in the machine, not this routine's failure, so the status says
+`flagged` (ADR 0050) with one problem line per failing probe. `~/.helm/doctor/last.json` keeps
+the last run's failing probes, and the status's `fingerprint` moves only when a probe fails
+that was not failing then: a failure that persists alerts once, and one that comes back
+after a clean run alerts again (the alert prefers a status's `fingerprint` to its weekly
+`report` path). Any FAIL or
+MANUAL line writes `Inbox/runs/doctor/<day>.md` with the full output; a clean run deletes
+it. Either way the routine commits that folder, and only it, in the vault. A doctor that is
+missing, hangs past 15 minutes, or prints something unreadable is a `fail`.
+
+```sh
+python3 runner/checks/check_doctor.py          # the verdict now, nothing written
+launchctl kickstart -k gui/$(id -u)/com.helm.doctor
+```
+
+## Branch hygiene
+
+Worktree branches are meant to be deleted once merged, and nobody does it.
+`checks/branch_hygiene.py` does, weekly, in every repo under `$HELM_PROJECTS` (default
+`~/Projects`) one level deep, skipping `archive/` and dot-folders, plus the members of a
+workspace's `repos/` folder. The rules are ADR 0052:
+
+- **Deleted:** a local branch whose tip is in the default branch (origin/HEAD, then `main`,
+  then `master`; local or origin's), or whose every commit `git cherry` finds upstream (a
+  rebase or one-commit squash). `git branch -d`, and `-D` only for a branch judged merged
+  that `-d` does not see as merged.
+- **Removed:** a worktree that is not the main one, whose branch is merged (or whose
+  detached HEAD is in the default branch), with an empty `git status --porcelain`, not
+  locked, and with no checkout or commit in 24 hours. `git worktree remove` without
+  `--force`, then its branch. `git worktree prune` runs first.
+- **Never touched:** the default branch, the long-lived names (`main`, `master`, `develop`,
+  `dev`, `staging`, `production`, `prod`), a branch checked out in a worktree that stays, and
+  anything unmerged. Nothing is fetched or pushed.
+
+Unmerged branches (age, last commit, commits ahead, worktree) and merged worktrees kept
+dirty or locked go in `Inbox/runs/branch-hygiene/<day>.md` for the owner to decide, and
+today's report is deleted when nothing is left. The routine commits that folder, and only
+it, in the vault. `status/branch-hygiene.json` carries every scanned repo (shape in
+`docs/data-shapes.md`) and says `pass` whenever every repo was read, since unmerged work is
+not a failure; a repo that cannot be read is a `fail` with one line per repo.
+
+```sh
+python3 runner/checks/branch_hygiene.py --dry-run   # what would go, nothing changed or written
+python3 runner/checks/branch_hygiene.py             # clean for real, no status or report
+launchctl kickstart -k gui/$(id -u)/com.helm.branch-hygiene
 ```
 
 ## Job search

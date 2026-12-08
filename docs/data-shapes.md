@@ -158,6 +158,50 @@ and the fleet panel.
 - `restarts_1h` counts new pids seen in the last hour; the pids are kept in
   `~/.helm/services/history.json`.
 
+## Branch hygiene status
+
+`~/.helm/status/branch-hygiene.json`, written by `runner/checks/branch_hygiene.py` through
+`runner/status.py` on every run that is not a dry run (ADR 0052). Paths are in `~` form.
+
+```json
+{
+  "routine": "branch-hygiene",
+  "last_run": "2026-12-06T14:30:02Z",
+  "result": "pass",
+  "failures": 0,
+  "problems": [],
+  "report": "Inbox/runs/branch-hygiene/2026-12-06.md",
+  "repos": {
+    "compiler": {
+      "path": "~/Projects/compiler",
+      "default_branch": "main",
+      "deleted": ["fix-parser"],
+      "removed_worktrees": ["~/.t3/worktrees/compiler/t3-1a2b"],
+      "unmerged": [{"branch": "lisbon-trip", "age_days": 12, "subject": "Draft the itinerary",
+                    "ahead": 3, "worktree": null}],
+      "kept_worktrees": [{"path": "~/.t3/worktrees/compiler/t3-3c4d", "branch": "keel-port",
+                          "reason": "dirty"}]
+    }
+  },
+  "last_success": "2026-12-06T14:30:02Z"
+}
+```
+
+- `result` is `pass` whenever every repo was read, however much is unmerged, and `fail`
+  when one could not be, with one `problems` line per repo (or per action git refused).
+- `report` is vault-relative, and null when nothing was left to decide.
+- `repos` holds every repo scanned, keyed by its folder name, or `<folder>/<member>` for a
+  workspace member, with empty lists when there was nothing to do. A repo with no default
+  branch has `default_branch: null` and is left alone.
+- `unmerged[].age_days` is whole days since the branch tip's commit; `ahead` counts commits
+  not on the default branch (origin's when there is one); `worktree` is where it is checked
+  out, the repo's own checkout included, or null.
+- `kept_worktrees[].reason` is `unmerged` (its branch or detached HEAD holds work not in the
+  default branch), `dirty` (merged, but `git status --porcelain` is not empty), `locked`
+  (git's worktree lock) or `recent` (merged and clean, but checked out or committed to in
+  the last 24 hours, so possibly still in use). `branch` is null for a detached worktree.
+- A run that crashed before writing writes the status without `problems` and `repos`.
+
 ## Alert
 
 One file per alert at `~/.helm/alerts/<key>.json` (ADR 0039). The key names what the

@@ -183,7 +183,7 @@ class BackgroundTabTest(TabTest):
         self.assertEqual(status, 200)
         self.assertEqual([r["name"] for r in body["routines"]],
                          ["integrity-check", "capture", "money", "doorbook-listings", "doorbook-market", "doorbook-debrief", "crash-watch", "backup", "ci-health",
-                          "service-health"])
+                          "service-health", "doctor", "branch-hygiene"])
 
         capture = self.routine(body, "capture")
         self.assertEqual((capture["result"], capture["result_text"], capture["loaded"], capture["running"]),

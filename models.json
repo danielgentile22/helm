@@ -139,6 +139,24 @@
       "schedule": "every 5m",
       "why": "A service that dies or wedges is invisible until someone opens it: a phone app's door fails at the door. launchd restarts a process that exits but not one that hangs, and says nothing about a crash loop. Asking launchd and a loopback URL is a probe, not a judgment, so it is plain code, often enough that a down door alerts within minutes.",
       "writes": "~/.helm/status/service-health.json every run, and the hour of restarts it remembers in ~/.helm/services/history.json"
+    },
+    "doctor": {
+      "project": "helm",
+      "does": "Runs the skills repo's environment doctor without anyone at the keyboard and keeps its report in Inbox/runs/doctor for 30 days. Alerts only when a probe fails that was not failing the week before.",
+      "model": null,
+      "effort": null,
+      "schedule": "weekly sun 08:30",
+      "why": "The doctor's probes catch drift in the machine's setup (privacy, routing, shell, runners, repos, skills) that no routine looks at, but only when someone runs it. Weekly, since drift is slow. The probes are scripts with a verdict each, so there is no judgment to buy; a failure that persists alerts once, not every week.",
+      "writes": "Inbox/runs/doctor/<day>.md in the vault (committed, never pushed), ~/.helm/doctor/last.json and ~/.helm/status/doctor.json"
+    },
+    "branch-hygiene": {
+      "project": "helm",
+      "does": "Deletes local branches fully merged into the default branch and removes worktrees whose branch is merged and whose tree is clean, in every git repo under ~/Projects except archive/. Never touches unmerged work: it lists it in Inbox/runs/branch-hygiene with its age and last commit, for the owner to decide.",
+      "model": null,
+      "effort": null,
+      "schedule": "weekly sun 09:30",
+      "why": "Agents and T3 worktrees leave merged branches behind by the dozen, and the policy is short-lived worktree branches deleted after merge. Whether a branch is merged and a tree is clean is a git question, so it is plain code; weekly is often enough to keep the lists short.",
+      "writes": "~/.helm/status/branch-hygiene.json every run, and Inbox/runs/branch-hygiene/<day>.md in the vault when there is unmerged work or a dirty worktree to list (committed, never pushed)"
     }
   },
   "manual": {
