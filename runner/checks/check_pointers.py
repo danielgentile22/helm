@@ -33,6 +33,14 @@ POINTER = re.compile(r"`((?:~|/|Atlas/|Inbox/|Archive/|runner/|dashboard/|docs/|
 # Paths that are illustrative rather than pointers.
 SKIP = re.compile(r"[*?<{]|YYYY|^/bin/|^/usr/|^/[\w-]+(\s|$)")  # globs, placeholders, slash commands (with or without arguments)
 
+# A command written with its flags (`scripts/check.sh --fast`) points at the command itself.
+FLAGS = re.compile(r"\s+--?[A-Za-z].*$")
+
+
+def target_of(raw: str) -> str:
+    """The path part of a backticked pointer, without any command-line flags after it."""
+    return FLAGS.sub("", raw)
+
 
 def show(path: Path) -> str:
     return str(path).replace(str(Path.home()), "~", 1)
@@ -66,7 +74,7 @@ def main() -> int:
             raw = m.group(1)
             if SKIP.search(raw):
                 continue
-            target = resolve(raw, root)
+            target = resolve(target_of(raw), root)
             if unmounted(target):
                 offline += 1
                 continue

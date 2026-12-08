@@ -41,5 +41,16 @@ class SkipTest(unittest.TestCase):
             self.assertFalse(check_pointers.SKIP.search(raw), raw)
 
 
+class FlagsTest(unittest.TestCase):
+    def test_a_command_with_flags_points_at_the_command(self):
+        self.assertEqual(check_pointers.target_of("scripts/check.sh --fast"), "scripts/check.sh")
+        self.assertEqual(check_pointers.target_of("scripts/check.sh --part ios"), "scripts/check.sh")
+        self.assertEqual(check_pointers.target_of("runner/x.py -v"), "runner/x.py")
+
+    def test_spaces_and_dashes_inside_a_path_are_kept(self):
+        for raw in ("/Volumes/T9 Backup/helm", "~/Notes/Trip - Lisbon.md", "~/Projects/helm/CLAUDE.md"):
+            self.assertEqual(check_pointers.target_of(raw), raw)
+
+
 if __name__ == "__main__":
     unittest.main()
