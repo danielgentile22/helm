@@ -6,6 +6,7 @@
   import { ageOf } from "./lib/time";
   import Background from "./tabs/Background.svelte";
   import Devices from "./tabs/Devices.svelte";
+  import Fleet from "./tabs/Fleet.svelte";
   import Ideas from "./tabs/Ideas.svelte";
   import Projects from "./tabs/Projects.svelte";
   import AlertList from "./ui/AlertList.svelte";
@@ -26,7 +27,7 @@
 
   const current = $derived(router.current);
   const label = $derived(tabs.find((t) => t.tab === current.tab)?.label ?? "");
-  const workspace = $derived(current.tab === "projects" && layout.wide);
+  const workspace = $derived(current.tab === "projects" && current.fleet !== true && layout.wide);
 
   // When the active tab last heard from helm.
   let at = $state<number | null>(null);
@@ -86,7 +87,9 @@
 
 <main class:workspace>
   <div class:inset={workspace}><AlertList tab={current.tab} /></div>
-  {#if current.tab === "projects"}
+  {#if current.tab === "projects" && current.fleet === true}
+    <Fleet bind:at />
+  {:else if current.tab === "projects"}
     <Projects slug={current.slug} bind:at />
   {:else if current.tab === "ideas"}
     <Ideas bind:at />

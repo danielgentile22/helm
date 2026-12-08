@@ -158,6 +158,23 @@ and the fleet panel.
 - `restarts_1h` counts new pids seen in the last hour; the pids are kept in
   `~/.helm/services/history.json`.
 
+## Fleet record
+
+Not stored. Assembled per request by `dashboard/server/fleet.py` and served at
+`GET /api/fleet`, one record per git repo under `~/Projects` (the full example is in
+`dashboard/README.md`, Fleet).
+
+| Field | From |
+|---|---|
+| `name`, `path`, `remote`, `dirty` | capture's repos source; a workspace member is `<workspace>/<member>` |
+| `commit` | the repos row's `head` when it is on the default branch, else `default_head` |
+| `ci` | `~/.helm/status/ci-health.json`'s `problems`, joined on the remote's repo name |
+| `deploys` | capture's deploys source (Fly releases, TestFlight ledgers) |
+| `issues` | capture's issues source, joined on `owner/name` |
+| `branches` | `~/.helm/status/branch-hygiene.json`'s `repos.<name>`, null before it reports |
+| `services` | `~/.helm/status/service-health.json`'s services whose `repo` is the row's name |
+| `tone` | the worst of the above: `bad`, `warn` or `ok` |
+
 ## Branch hygiene status
 
 `~/.helm/status/branch-hygiene.json`, written by `runner/checks/branch_hygiene.py` through

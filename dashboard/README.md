@@ -27,6 +27,7 @@ nothing more.
 | POST | `/api/projects/refresh` | no body. Rereads every project source now, in the background; 202 with `{"refreshing": true}` |
 | GET | `/api/ideas?status=` | idea notes, read from the vault per request |
 | GET | `/api/background` | every routine and service, assembled per request |
+| GET | `/api/fleet` | one row per git repo under `~/Projects`: last commit, CI, what is deployed, issues, branches, dirt and services, assembled per request from files (below) |
 | GET | `/api/devices` | device notes with live tailnet presence |
 | GET | `/api/machine/usage?since=` | the desk's fast feed: this Mac's CPU, GPU and memory every 2 seconds over the last 5 minutes, or only the points after `since` (below) |
 | GET | `/api/t3/threads` | T3 Code's running, waiting and recently finished threads, read through a read-only session (below, ADR 0042) |
@@ -60,7 +61,7 @@ tailnet each has one of four reaches (ADR 0016, ADR 0038, ADR 0044, ADR 0045, AD
 
 | Reach | Over the tailnet it takes | Rows |
 |---|---|---|
-| `app` | a passkey session, or `Authorization: Bearer` with the app token | every row above that the four tabs use: `/api/health`, the projects, ideas, routines and alerts rows, `/api/background` and `/api/devices` |
+| `app` | a passkey session, or `Authorization: Bearer` with the app token | every row above that the four tabs use: `/api/health`, the projects, ideas, routines and alerts rows, `/api/background`, `/api/fleet` and `/api/devices` |
 | `tailnet` | a passkey session only | the desk's feeds, `/api/machine/usage` and `/api/t3/threads`, which the native app does not use, and `/api/push/key`, `/api/push/subscribe`, `/api/push/unsubscribe`, which exist for the web page's service worker |
 | `token` | `Authorization: Bearer` with the pulse token or the app token, no session | `/api/pulse` |
 | `money` | `Authorization: Bearer` with the money token or the app token, no session | `/api/money` |
@@ -246,6 +247,69 @@ from `models.json`, `launchctl list`, `~/.helm/disabled/`, `~/.helm/status/<name
 - Services are the `services` in `models.json` (`listed: true`) and any other loaded
   `com.helm.*` job (`listed: false`).
 
+### Fleet
+
+`/fleet` is a view under the Projects tab, linked from the line under the project list: one
+row per git repo under `~/Projects`, worst first. `GET /api/fleet` reads six files per
+request and calls nothing, so a slow Fly or GitHub never holds up a page load: capture's
+`repos`, `deploys` and `issues` caches in `~/.helm/status/sources/`, and the `ci-health`,
+`branch-hygiene` and `service-health` routines' status files. `server/fleet.py` assembles
+it as a function of those six, each null when its file is absent.
+
+```json
+{
+  "sources": {"repos": {"produced": "2026-11-04T08:00:00-05:00", "attempted": "...", "ok": true,
+                        "reason": null, "count": 21, "cadence_s": 1800},
+              "deploys": {"...": "the same envelope"}, "issues": null},
+  "inputs": {"ci-health": {"last_run": "2026-11-04T06:00:00Z", "result": "flagged"},
+             "branch-hygiene": null, "service-health": {"last_run": "...", "result": "pass"}},
+  "repos": [{
+    "name": "compiler/importer", "path": "~/Projects/compiler/repos/importer",
+    "remote": "example/compiler-importer", "tone": "bad",
+    "commit": {"sha": "<40 hex>", "short": "a1b2c3d", "subject": "Stream large PGN files",
+               "at": "2026-11-03T10:00:00+00:00", "default_branch": "main", "branch": "main",
+               "head_elsewhere": false},
+    "ci": {"state": "failing", "lines": ["compiler-importer: CI failed on main 2 hours ago"]},
+    "deploys": [{"kind": "fly", "target": "compiler-api", "name": null, "version": "31",
+                 "at": "2026-11-02T12:00:00Z", "revision": null, "behind": 4, "approximate": true,
+                 "error": null}],
+    "issues": 3,
+    "branches": {"unmerged": [{"branch": "stream-pgn", "age_days": 4, "ahead": 2,
+                               "subject": "Stream", "worktree": null}],
+                 "worktrees": [{"path": "~/.t3/worktrees/compiler/t3-3c4d", "branch": "keel-port",
+                                "reason": "dirty"}]},
+    "dirty": 0,
+    "services": [{"name": "compiler-api", "kind": "keep-alive", "state": "down", "healthy": false,
+                  "restarts_1h": 4, "health": {"ok": false, "status": null, "ms": null,
+                                               "error": "connection refused"}}]
+  }],
+  "other_services": [{"name": "dashboard", "...": "a service whose repo is null or names no row"}]
+}
+```
+
+- Rows come from the repos source, never a list in code: each repo folder, and each
+  workspace member as `<workspace>/<member>`. A folder with no git is left out.
+- `tone` is `bad` for failing CI or a service that is not `up` or `idle`, `warn` for an
+  account-blocked CI, a dirty tree, a deploy behind main or in error, an unmerged branch or
+  a worktree kept for its work (`unmerged` or `dirty`), else `ok`. Order is `bad`, `warn`,
+  `ok`, then the name.
+- `commit` is the newest commit on the default branch: the checkout's own when it is on
+  that branch (it may be ahead of origin), else the branch's tip. `head_elsewhere` says
+  the checkout is on another branch or detached, and `branch` names it.
+- `ci.state` joins `ci-health`'s `problems` on the repo half of the `owner/name` remote,
+  ignoring case. `failing` when a line starts with that name; `account-blocked` when the
+  `account:` line names it and nothing else does; `ok` when the repo has a workflow file and
+  no line; `unknown` without a status file, after a run that could not read the account,
+  for a remote that is not GitHub, or with no workflow. `lines` holds the matching lines.
+- `deploys` is the deploys source's list for the row, empty when it has no target.
+  `behind` counts default branch commits that are not live; `approximate` means it was
+  counted by commit time after the release because the image carried no git sha.
+- `issues` is GitHub's open issue count, null when unknown or the repo has issues off.
+- `branches` is null until `branch-hygiene` has reported the repo, so unknown is never
+  shown as none. `dirty` is the repos source's porcelain count.
+- `services` are the `service-health` services whose `repo` is the row's name, without
+  their health URL.
+
 ### Devices
 
 `GET /api/devices` reads every `type: device` note in Atlas and joins it to
@@ -424,7 +488,7 @@ builds nothing when a check fails, so `serve.py` keeps serving the last good `di
 | `serve.py` | the launcher: probe the port, build if stale, then serve |
 | `server/app.py` | request and response types, `authorize`, `dispatch`, the HTTP handler |
 | `server/routes.py` | the route table and its handlers |
-| `server/background.py`, `server/devices.py` | the Background and Devices records, as functions of what they are handed |
+| `server/background.py`, `server/devices.py`, `server/fleet.py` | the Background, Devices and fleet records, as functions of what they are handed |
 | `server/machine.py` | everything asked of or told to the machine: `launchctl list`, `tailscale status`, the `launchctl` writes and where `LaunchAgents` is. Tests replace all of it |
 | `server/pulse.py`, `server/t3.py` | the desk's two feeds: usage every 2 seconds while someone is looking, and T3's threads through a read-only session |
 | `server/control.py` | run now, pause and resume a routine, convergent from any state between the two |

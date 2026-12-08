@@ -15,12 +15,17 @@ Row contract, repo:
      "touched": ISO | None (max of last commit time and newest mtime among dirty files;
                             the folder's newest mtime when not git),
      "remote": "owner/repo" for github, else the url, else None,
+     "head": commit | None (HEAD), "default_head": commit | None (the default branch's tip),
+     "workflows": bool (a GitHub Actions workflow file under .github/workflows/),
      "last_session": {"at": ISO, "session_id": str, "note": str} | None}
+
+    commit = {"sha": str (40 hex), "subject": str, "at": ISO (committer time)}
 
 Row contract, workspace:
 
     {"kind": "workspace", "name": str, "dept": "Projects", "path": "~/Projects/<name>",
      "repos": [names under repos/], "efforts": [slugs under .scratch/],
+     "members": [a repo row for each folder under repos/, named by the member alone],
      "touched": ISO | None (newest across member repos and the .scratch tree),
      "last_session": as above}
 
@@ -178,6 +183,25 @@ def _git_touched(path: Path, dirty_paths: list[str], now: datetime) -> datetime 
     return max(stamps) if stamps else None
 
 
+def commit_at(path: Path, ref: str) -> dict | None:
+    """The commit a ref points at: full sha, subject and committer time. None when the ref
+    does not resolve (a repo with no commits yet)."""
+    out = git(path, "log", "-1", "--format=%H%x00%cI%x00%s", ref, "--")
+    if not out or out.count("\0") < 2:
+        return None
+    sha, at, subject = out.split("\0", 2)
+    try:
+        at = common.iso(datetime.fromisoformat(at))  # git may write Z; the contract is an offset
+    except ValueError:
+        pass
+    return {"sha": sha, "subject": subject, "at": at}
+
+
+def has_workflows(path: Path) -> bool:
+    folder = path / ".github" / "workflows"
+    return folder.is_dir() and any(p.suffix in (".yml", ".yaml") for p in folder.iterdir())
+
+
 def _repo_row(path: Path, now: datetime) -> dict:
     is_git = (path / ".git").exists()
     porcelain = git(path, "status", "--porcelain") if is_git else None
@@ -199,6 +223,9 @@ def _repo_row(path: Path, now: datetime) -> dict:
         "dirty": None if porcelain is None else len(dirty_paths),
         "touched": common.iso(touched) if touched else None,
         "remote": github_slug(path) or remote or None,
+        "head": commit_at(path, "HEAD") if is_git else None,
+        "default_head": commit_at(path, default_ref) if default_ref else None,
+        "workflows": has_workflows(path),
         "last_session": last_session(path),
     }
 
@@ -220,9 +247,23 @@ def _workspace_row(path: Path, now: datetime) -> dict:
         "path": tilde(path),
         "repos": [p.name for p in member_paths],
         "efforts": efforts,
+        "members": [_repo_row(p, now) for p in member_paths],
         "touched": common.iso(max(stamps)) if stamps else None,
         "last_session": last_session(path),
     }
+
+
+def git_repos(root: Path | None = None) -> list[tuple[str, Path]]:
+    """Every git repo under ~/Projects as (name, path): a folder's own name, or
+    `<workspace>/<member>` for a repo under a workspace's repos/. The fleet's row names."""
+    found: list[tuple[str, Path]] = []
+    for p in project_dirs(root or common.PROJECTS_DIR):
+        if (p / ".git").exists():
+            found.append((p.name, p))
+        elif is_workspace(p) and (p / "repos").is_dir():
+            found += [(f"{p.name}/{m.name}", m) for m in sorted((p / "repos").iterdir())
+                      if m.is_dir() and (m / ".git").exists()]
+    return found
 
 
 def collect(env: dict[str, str], now: datetime) -> list[dict]:

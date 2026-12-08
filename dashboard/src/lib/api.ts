@@ -218,6 +218,79 @@ export interface BackgroundResponse {
   services: Service[];
 }
 
+/** GET /api/fleet: one row per git repo under ~/Projects (dashboard/README.md, Fleet). */
+export type FleetTone = "bad" | "warn" | "ok";
+export type CiState = "ok" | "failing" | "account-blocked" | "unknown";
+
+export interface FleetCommit {
+  sha: string;
+  short: string;
+  subject: string;
+  at: string | null;
+  default_branch: string | null;
+  branch: string | null;
+  head_elsewhere: boolean;
+}
+
+export interface FleetDeploy {
+  kind: "fly" | "testflight" | "unknown";
+  target: string | null;
+  name: string | null;
+  version: string | null;
+  at: string | null;
+  revision: string | null;
+  behind: number | null;
+  approximate: boolean;
+  error: string | null;
+}
+
+export interface FleetBranches {
+  unmerged: { branch: string; age_days: number | null; ahead: number | null; subject: string | null; worktree: string | null }[];
+  worktrees: { path: string; branch: string | null; reason: "unmerged" | "dirty" | "locked" | "recent" }[];
+}
+
+export interface FleetService {
+  name: string;
+  kind: string | null;
+  state: string | null;
+  healthy: boolean;
+  restarts_1h: number | null;
+  health: { ok: boolean; status: number | null; ms: number | null; error: string | null } | null;
+}
+
+export interface FleetRepo {
+  name: string;
+  path: string | null;
+  remote: string | null;
+  tone: FleetTone;
+  commit: FleetCommit | null;
+  ci: { state: CiState; lines: string[] };
+  deploys: FleetDeploy[];
+  issues: number | null;
+  branches: FleetBranches | null;
+  dirty: number | null;
+  services: FleetService[];
+}
+
+export interface FleetSourceMeta {
+  produced: string | null;
+  attempted: string;
+  ok: boolean;
+  reason: string | null;
+}
+
+export interface FleetInput {
+  last_run: string | null;
+  result: string | null;
+}
+
+export interface FleetResponse {
+  sources: { repos: FleetSourceMeta | null; deploys: FleetSourceMeta | null; issues: FleetSourceMeta | null };
+  inputs: { "ci-health": FleetInput | null; "branch-hygiene": FleetInput | null; "service-health": FleetInput | null };
+  repos: FleetRepo[];
+  other_services: FleetService[];
+}
+
 export type DeviceKind =
   | "desktop" | "laptop" | "phone" | "tablet" | "watch" | "display"
   | "dock" | "storage" | "network" | "audio" | "camera" | "home";

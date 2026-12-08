@@ -142,7 +142,7 @@ class RouteTest(unittest.TestCase):
         for path, reach in (("/icon.svg", "open"), ("/manifest.webmanifest", "open"), ("/", "open"),
                             ("/api/health", "app"), ("/api/projects", "app"),
                             ("/api/projects/keel", "app"), ("/api/ideas", "app"),
-                            ("/api/background", "app"), ("/api/devices", "app"),
+                            ("/api/background", "app"), ("/api/devices", "app"), ("/api/fleet", "app"),
                             ("/api/pulse", "token"), ("/api/money", "money"), ("/api/push/key", "tailnet"),
                             ("/api/nothing", "loopback")):
             with self.subTest(path=path):
@@ -183,6 +183,7 @@ class RouteTest(unittest.TestCase):
             ("GET", "/api/projects/keel"),
             ("GET", "/api/ideas"),
             ("GET", "/api/background"),
+            ("GET", "/api/fleet"),
             ("GET", "/api/devices"),
             ("GET", "/api/machine/usage"),
             ("GET", "/api/t3/threads"),

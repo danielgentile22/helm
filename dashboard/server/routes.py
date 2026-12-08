@@ -31,6 +31,7 @@ import auth  # noqa: E402
 import background  # noqa: E402
 import control  # noqa: E402
 import devices  # noqa: E402
+import fleet  # noqa: E402
 import helm_pulse  # noqa: E402
 import history  # noqa: E402
 import idea_edit  # noqa: E402
@@ -189,6 +190,16 @@ def local_now() -> datetime:
 
 def background_tab(request: Request, m: "re.Match[str]") -> Response:
     return json_response(background.assemble(registry(), machine.launchctl_list(), common.STATE, local_now()))
+
+
+def fleet_tab(request: Request, m: "re.Match[str]") -> Response:
+    """The fleet panel, from capture's caches and three routines' status files. Reads files
+    only, so a page load never waits on Fly or GitHub."""
+    sources = {n: common.read_json(common.SOURCES_DIR / f"{n}.json") for n in ("repos", "deploys", "issues")}
+    status = {n: common.read_json(common.STATUS / f"{n}.json")
+              for n in ("ci-health", "branch-hygiene", "service-health")}
+    return json_response(fleet.assemble(sources["repos"], sources["deploys"], sources["issues"],
+                                        status["ci-health"], status["branch-hygiene"], status["service-health"]))
 
 
 TITLE_MAX = 200
@@ -533,6 +544,7 @@ ROUTES: tuple[Route, ...] = (
     Route("POST", re.compile(r"^/api/projects/refresh$"), "app", projects_refresh),
     Route("GET", re.compile(r"^/api/ideas$"), "app", ideas_list),
     Route("GET", re.compile(r"^/api/background$"), "app", background_tab),
+    Route("GET", re.compile(r"^/api/fleet$"), "app", fleet_tab),
     Route("GET", re.compile(r"^/api/devices$"), "app", devices_tab),
     Route("GET", re.compile(r"^/api/machine/usage$"), "tailnet", machine_usage),
     Route("GET", re.compile(r"^/api/t3/threads$"), "tailnet", t3_threads),

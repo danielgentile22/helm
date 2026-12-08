@@ -461,8 +461,8 @@ leaves no claim and is tried on the next evaluation.
 
 ## Capture
 
-`producers/capture.py` runs five sources, each its own failure domain, and writes
-the only two files the dashboard reads:
+`producers/capture.py` runs seven sources, each its own failure domain, and writes
+two merged files the dashboard reads:
 
 - `status/agenda.json` - open ideas under `ideas`, soonest due first, and the next
   fire of every routine under `routines`
@@ -472,9 +472,29 @@ the only two files the dashboard reads:
   `producers/sources/projects.py`, served as `dashboard/README.md` describes); and
   every repo and workspace under `~/Projects` under `in_flight`
 
-`projects` reads only local files and git. `github` is the one source that calls the
-network (`gh`), so GitHub being down keeps the last pull requests and leaves the git
-facts fresh.
+`projects` reads only local files and git. `github` calls the network (`gh`), so GitHub
+being down keeps the last pull requests and leaves the git facts fresh.
+
+Two more sources feed the dashboard's fleet panel (`GET /api/fleet`) from their caches and
+are merged into neither file, so they never restamp or blank a tab:
+
+- `deploys` (`producers/sources/deploys.py`) - for every git repo under `~/Projects`,
+  workspace members included: a Fly app named by a `fly.toml` at the root or one folder
+  down (`fly releases --image` and `fly image show`, 20 seconds each), and the shared iOS
+  ship's TestFlight ledgers, from a `ledger =` line in the repo's `ios/ios.conf` or from
+  `~/.helm/shipped/` by which repo holds the shipped commit. Each says how many default
+  branch commits are not live: by commit when the image carries a git sha label or tag,
+  else by commit time after the release, marked approximate. A target that fails is that
+  target's `error`, never the whole source's.
+- `issues` (`producers/sources/issues.py`) - open issue counts, one `gh repo list <owner>`
+  per owner the repos' `origin` remotes name. A failed call fails the source and keeps the
+  last counts.
+
+The repos rows also carry each repo's `head` and `default_head` (sha, subject and time),
+whether it has a GitHub Actions workflow, and, for a workspace, a repo row per member
+under `members`; the contract is the docstring of `producers/sources/repos.py`.
+`check_freshness.py` reads the two merged files only, so these two sources' staleness
+shows on the fleet panel rather than in the integrity check.
 
 Each source also keeps its own cache at `status/sources/<name>.json`, and both
 merged files copy that source's envelope verbatim under `sources.<name>`:

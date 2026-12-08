@@ -141,7 +141,7 @@ class ProjectsTest(unittest.TestCase):
                                     (github, "gh", self.gh), (capture, "cadence", lambda: 1800)):
             self.addCleanup(setattr, module, name, getattr(module, name))
             setattr(module, name, value)
-        quiet = {n: (lambda env, now: []) for n in ("routines", "repos")}
+        quiet = {n: (lambda env, now: []) for n in ("routines", "repos", "deploys", "issues")}
         self.addCleanup(setattr, capture, "SOURCES", capture.SOURCES)
         capture.SOURCES = {**capture.SOURCES, **quiet}
 

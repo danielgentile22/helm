@@ -38,7 +38,7 @@ IDEA = "2026-12-01-book-the-lisbon-flights"
 # One request per `app` row. `test_every_app_row_has_a_sample` keeps this list whole.
 APP_ROWS = (
     ("GET", "/api/health"), ("GET", "/api/projects"), ("GET", "/api/projects/keel"),
-    ("POST", "/api/projects/refresh"), ("GET", "/api/ideas"), ("GET", "/api/background"),
+    ("POST", "/api/projects/refresh"), ("GET", "/api/fleet"), ("GET", "/api/ideas"), ("GET", "/api/background"),
     ("GET", "/api/devices"), ("POST", "/api/ideas"), ("POST", f"/api/ideas/{IDEA}/status"), ("POST", f"/api/ideas/{IDEA}/due"),
     ("POST", f"/api/ideas/{IDEA}/promote"), ("POST", f"/api/ideas/{IDEA}/edit"),
     ("POST", "/api/routines/capture/run"), ("POST", "/api/routines/capture/pause"),
@@ -92,7 +92,7 @@ class GateTest(TokenFiles):
 
     def test_every_app_row_has_a_sample(self) -> None:
         rows = [r for r in routes.ROUTES if r.reach == "app"]
-        self.assertEqual(len(rows), 15)
+        self.assertEqual(len(rows), 16)
         for row in rows:
             with self.subTest(row=row.pattern.pattern):
                 self.assertTrue([p for m, p in APP_ROWS if m == row.method and row.pattern.match(p)])

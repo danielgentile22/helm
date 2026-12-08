@@ -11,6 +11,10 @@ Runs every source as its own failure domain, caches each under
                                   in sources/projects.py), and every repo and workspace
                                   under ~/Projects under `in_flight`
 
+Two more sources, `deploys` (Fly releases and TestFlight ledgers) and `issues` (open issue
+counts, one `gh repo list` per owner), are cached like the rest and merged into neither
+file; the dashboard's fleet panel reads their caches (dashboard/server/fleet.py).
+
 Both are overwritten, never appended. A source that fails keeps its last good rows and
 says so in its own envelope under `sources.<name>`. Every time-dependent number (late,
 age, days since touched) is left to the reader, which is the only one holding `now`.
@@ -35,7 +39,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent)]
 
 import common  # noqa: E402
 from schedule import cadence_seconds, parse_schedule  # noqa: E402
-from sources import github, ideas, projects, repos, routines  # noqa: E402
+from sources import deploys, github, ideas, issues, projects, repos, routines  # noqa: E402
 
 ROUTINE = "capture"
 
@@ -45,9 +49,14 @@ SOURCES: dict[str, common.Collector] = {
     "repos": repos.collect,
     "projects": projects.collect,
     "github": github.collect,
+    "deploys": deploys.collect,
+    "issues": issues.collect,
 }
 AGENDA_SOURCES = ("ideas", "routines")
 PROJECT_SOURCES = ("projects", "github", "repos")
+# Read by the dashboard's fleet panel straight from their caches, beside the repos cache,
+# and merged into neither file: a slow Fly or GitHub never restamps or blanks a tab.
+FLEET_SOURCES = ("repos", "deploys", "issues")
 
 
 def cadence() -> int:

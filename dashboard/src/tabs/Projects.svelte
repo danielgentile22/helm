@@ -38,6 +38,7 @@
   });
 
   const back = { tab: "projects", slug: null } as const;
+  const fleet = { tab: "projects", slug: null, fleet: true } as const;
 
   // Nothing open: no issues, pull requests, unmerged branches or open ideas. Pinned
   // projects always stay in the main list.
@@ -67,6 +68,7 @@
       captured {ageOf(data.produced, now)} ·
       <button class="refresh" onclick={refreshNow}>Refresh</button>
     {/if}
+    · <a class="refresh" href={href(fleet)} onclick={(e) => follow(e, fleet)}>Fleet</a>
   </p>
   {#if refreshError !== null}<p class="notice">{refreshError}</p>{/if}
   {#if data.error !== null}<p class="notice">{data.error}</p>{/if}
