@@ -82,7 +82,7 @@ class AssessTest(unittest.TestCase):
         self.jobs["com.helm.sync"] = LaunchdJob("com.helm.sync", None, 1)
         out = self.assess()
         self.assertEqual(out["failing"][0]["name"], "sync")
-        self.assertEqual(out["failing"][0]["detail"], "is down: not running")
+        self.assertEqual(out["failing"][0]["detail"], "is down: not running (last exit 1)")
 
     def test_a_paused_routine_is_not_failing(self) -> None:
         self.status("digest", "fail", NOW - timedelta(days=3))

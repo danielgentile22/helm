@@ -1,10 +1,13 @@
 #!/bin/bash
-# Load helm's launchd jobs: one per routine and one per service in models.json.
+# Load helm's launchd jobs: one per routine in models.json, then every service in the
+# service catalog (runner/services.py: helm-services.toml in helm and in each repo under
+# ~/Projects, and ~/.helm/services/*.toml).
 #
 # The plists are generated rather than committed, because launchd requires absolute
-# paths and helm has to move between machines without an edit. What a job is
-# lives in runner/launchd.py; this script owns launchctl and the files under
-# ~/Library/LaunchAgents, and nothing else.
+# paths and helm has to move between machines without an edit. What a routine is
+# lives in runner/launchd.py, and this script owns its launchctl calls and its file under
+# ~/Library/LaunchAgents. Services are installed by runner/services.py, which also removes
+# any com.helm.* agent nothing declares.
 #
 # Run this once per machine, and again after adding a routine or a service or
 # changing a schedule in models.json.
@@ -12,7 +15,7 @@
 # A routine paused from the dashboard has its plist in ~/.helm/disabled/ and stays
 # paused: this refreshes the parked plist and loads nothing.
 #
-# Pass --uninstall to unload and remove every job.
+# Pass --uninstall to unload and remove every job, services included.
 #
 # Installing runs the engine's fast checks first (scripts/check.sh --fast --part
 # guard,engine) and installs nothing when one fails, so a broken routine never reaches
@@ -47,6 +50,7 @@ if [ "${1:-}" = "--uninstall" ]; then
 	done <<-EOF
 		$PLAN
 	EOF
+	python3 "$ENGINE/runner/services.py" uninstall
 	exit 0
 fi
 
@@ -88,4 +92,11 @@ done <<-EOF
 	$PLAN
 EOF
 
+# Every service, then the removal of any com.helm.* agent that is neither a routine above
+# nor a service. A broken spec or a port two services claim is named and skipped, and makes
+# this exit 1 once everything else is installed.
+services_rc=0
+python3 "$ENGINE/runner/services.py" install || services_rc=$?
+
 launchctl list | grep com.helm || true
+exit "$services_rc"

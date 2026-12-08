@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
-import json
 import re
 import sys
 from datetime import datetime, timezone
@@ -40,6 +39,7 @@ import money  # noqa: E402
 import pulse  # noqa: E402
 import push  # noqa: E402
 import refresh  # noqa: E402
+import services  # noqa: E402
 import t3  # noqa: E402
 from app import ApiError, Request, Response, Route, json_response, text_response  # noqa: E402
 
@@ -179,7 +179,8 @@ def ideas_list(request: Request, m: "re.Match[str]") -> Response:
 
 
 def registry() -> dict:
-    return json.loads((common.ENGINE / "models.json").read_text())
+    """models.json with `services` filled from the service specs (runner/services.py)."""
+    return services.registry(common.ENGINE, services.catalog(common.ENGINE, common.PROJECTS_DIR, common.STATE))
 
 
 def local_now() -> datetime:

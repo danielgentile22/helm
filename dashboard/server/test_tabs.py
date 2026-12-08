@@ -63,7 +63,7 @@ class TabTest(unittest.TestCase):
         self.usage = {"memory": {"used": 40, "total": 64, "pressure": "normal"}, "disk": {"used": 1, "total": 2},
                       "load": {"one": 4.5, "cpus": 18}, "booted": "2026-10-18T16:34:38Z"}
         for module, name, value in ((machine, "usage", lambda: self.usage), (common, "VAULT", self.vault), (common, "STATE", self.state),
-                                    (common, "STATUS", self.state / "status"),
+                                    (common, "STATUS", self.state / "status"), (common, "PROJECTS_DIR", root / "projects"),
                                     (machine, "launchctl_list", lambda: self.jobs),
                                     (machine, "tailscale_status", lambda: self.tailnet)):
             self.addCleanup(setattr, module, name, getattr(module, name))
@@ -161,7 +161,13 @@ class BackgroundTabTest(TabTest):
             "com.helm.integrity-check": machine.LaunchdJob("com.helm.integrity-check", 512, 1),
             "com.helm.dashboard": machine.LaunchdJob("com.helm.dashboard", 900, -15),
             "com.helm.caffeinate": machine.LaunchdJob("com.helm.caffeinate", 901, 0),
+            "com.helm.orphan": machine.LaunchdJob("com.helm.orphan", None, None),
         }
+        self.write("status/service-health.json", json.dumps({"services": {"dashboard": {
+            "state": "unhealthy", "restarts_1h": 2, "checked": "2026-11-04T12:20:00Z",
+            "health": {"url": "http://127.0.0.1:8642/api/health", "ok": False, "status": None, "ms": None,
+                       "error": "ConnectionRefusedError"},
+            "tailscale": {"https": 8643, "to": 8644, "present": True}}}}))
         self.write("status/capture.json", json.dumps({"routine": "capture", "last_run": "2026-11-04T12:25:12Z",
                                                       "result": "pass", "failures": 0}))
         self.write("status/backup.json", json.dumps({"ran": "2026-11-03T14:00:05Z", "result": "volume absent",
@@ -176,7 +182,8 @@ class BackgroundTabTest(TabTest):
         status, body = get("/api/background")
         self.assertEqual(status, 200)
         self.assertEqual([r["name"] for r in body["routines"]],
-                         ["integrity-check", "capture", "money", "doorbook-listings", "doorbook-market", "doorbook-debrief", "crash-watch", "backup", "ci-health"])
+                         ["integrity-check", "capture", "money", "doorbook-listings", "doorbook-market", "doorbook-debrief", "crash-watch", "backup", "ci-health",
+                          "service-health"])
 
         capture = self.routine(body, "capture")
         self.assertEqual((capture["result"], capture["result_text"], capture["loaded"], capture["running"]),
@@ -206,13 +213,19 @@ class BackgroundTabTest(TabTest):
                          ("helm", "runner/routines/integrity-check.sh", 512))
         self.assertTrue(never["does"])
 
+        # The services are helm's own spec's, and a loaded com.helm.* job no spec declares.
         self.assertEqual([(s["name"], s["listed"], s["last_exit"]) for s in body["services"]],
-                         [("caffeinate", False, 0), ("dashboard", True, -15), ("doorbook-sync", True, None),
-                          ("doorbook-test", True, None)])
-        self.assertEqual([(s["project"], s["command"], s["pid"]) for s in body["services"]],
-                         [(None, None, 901), ("helm", "dashboard/serve.py --no-open", 900),
-                          ("doorbook", "runner/services/doorbook-sync.sh", None),
-                          ("doorbook", "runner/services/doorbook-test.sh", None)])
+                         [("caffeinate", True, 0), ("dashboard", True, -15), ("orphan", False, None)])
+        self.assertEqual([(s["project"], s["command"], s["pid"], s["runs"]) for s in body["services"]],
+                         [("helm", "caffeinate -ims", 901, "keep-alive"),
+                          ("helm", "dashboard/serve.py --no-open", 900, "keep-alive"),
+                          (None, None, None, None)])
+        dashboard = body["services"][1]
+        self.assertEqual((dashboard["ports"], dashboard["tailscale"]), ([8642, 8644], {"https": 8643, "to": 8644}))
+        self.assertEqual(dashboard["health"], {"state": "unhealthy", "ok": False, "url": "http://127.0.0.1:8642/api/health",
+                                               "error": "ConnectionRefusedError", "restarts_1h": 2,
+                                               "tailscale_mapped": True, "checked": "2026-11-04T12:20:00+00:00"})
+        self.assertIsNone(body["services"][0]["health"])
 
     def test_the_log_tail_is_the_last_forty_lines_of_the_newer_log(self) -> None:
         now = time.time()

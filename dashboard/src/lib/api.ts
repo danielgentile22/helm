@@ -177,6 +177,15 @@ export interface Service {
   does: string | null;
   writes: string | null;
   command: string | null;
+  /** How launchd starts it, from its service spec; null when no spec declares it. */
+  runs: "keep-alive" | "timed" | "socket" | null;
+  schedule: string | null;
+  /** The spec file, home-relative. */
+  source: string | null;
+  ports: number[];
+  tailscale: { https: number; to: number } | null;
+  /** The service-health routine's last probe; null before its first run. */
+  health: ServiceHealth | null;
   label: string;
   loaded: boolean;
   running: boolean;
@@ -184,6 +193,17 @@ export interface Service {
   last_exit: number | null;
   log_tail: string[];
   log_updated: string | null;
+}
+
+export interface ServiceHealth {
+  state: "up" | "unhealthy" | "down" | "not loaded" | "idle" | "failed";
+  /** Whether the health address answered; null when the spec names none. */
+  ok: boolean | null;
+  url: string | null;
+  error: string | null;
+  restarts_1h: number;
+  tailscale_mapped: boolean | null;
+  checked: string | null;
 }
 
 export type RoutineAction = "run" | "pause" | "resume";

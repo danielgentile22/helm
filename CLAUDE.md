@@ -37,22 +37,25 @@ Life sessions start in the vault, not here. Open this repo only to work on the e
 | Path | What it is |
 |---|---|
 | `dashboard/` | The dashboard server, Python standard library, and a placeholder Svelte 5 page. Port 8642 |
-| `runner/` | Routines, capture producers, the job search, checks, the launchd generator |
+| `runner/` | Routines, capture producers, the job search, checks, the launchd generator, and `services.py`, which runs every repo's services |
 | `skills/` | `update-vault`, the skill that operates a vault |
 | `models.json` | Model and effort per skill and routine, plus the routine schedules |
+| `helm-services.toml` | helm's own services (dashboard, caffeinate) in the service spec format every repo can use (ADR 0051) |
 | `scripts/check.sh` | The one check: every test suite, by tier and part, for people, hooks and CI |
 | `demo-vault/` | A vault of fictional data |
 | `ios/` | The native iPhone app and its Helm Pulse widget, a client of the dashboard's JSON (ADR 0047) |
 
 ## Run and verify
 
-- Install or reinstall every job: `runner/install-routines.sh` (routines and the
-  dashboard). Labels are `com.helm.*`; logs are in `~/.helm/logs/`.
+- Install or reinstall every job: `runner/install-routines.sh` (routines, then every
+  service in every repo's spec). Labels are `com.helm.*`; logs are in `~/.helm/logs/`.
+  One service: `runner/services.py install|uninstall|restart|status <name>`; `check` and
+  `ports` show spec mistakes and the port registry.
 - Live probe: `curl 127.0.0.1:8642/api/health`.
 - Every check: `scripts/check.sh` (full tier, every part this machine can run, iOS
   included on a Mac), `--fast` (about 35 seconds, the pre-push tier), `--part
   guard|engine|dashboard|ios`. It ends with one PASS or FAIL line and points
-  `HELM_STATE` and `HELM_VAULT_ROOT` at temporary folders itself. CI runs only this:
+  `HELM_STATE`, `HELM_VAULT_ROOT` and `HELM_PROJECTS` at temporary folders itself. CI runs only this:
   Linux for guard, engine and dashboard, the self-hosted Mac for ios (`ios.yml`, push to
   main and manual runs only). Run the full tier before pushing.
 - Deploys refuse on a failed check: `npm run build` (and so `serve.py`), the routine

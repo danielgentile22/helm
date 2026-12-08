@@ -1,4 +1,7 @@
-"""What `install-routines.sh` would write, checked without booting a launchd job.
+"""What `install-routines.sh` would write for routines, checked without booting a launchd job.
+
+Services come from service specs and are planned by services.py; test_services.py covers
+them, including their plists through `launchd.plist`.
 
 The assertions are on the plan and on the generated text, read back with `plistlib` the way
 launchd reads it. Nothing here runs `launchctl`, and nothing reads the real `models.json`:
@@ -35,9 +38,6 @@ REGISTRY = {
         "backup": {"schedule": "daily 09:00 and on mount"},
         "crash-watch": {"schedule": "weekly sun 08:00"},
     },
-    "services": {
-        "dashboard": {"command": ["dashboard/serve.py", "--no-open"], "throttle_s": 15},
-    },
 }
 
 
@@ -60,34 +60,25 @@ def run(argv: list[str]) -> str:
 
 
 class PlanTest(unittest.TestCase):
-    def test_every_routine_and_every_service_gets_one_job(self) -> None:
-        labels = [job.label for job in launchd.plan(REGISTRY, ROOT)]
+    def test_every_routine_gets_one_job_and_services_are_not_planned_here(self) -> None:
+        labels = [job.label for job in launchd.plan({**REGISTRY, "services": {"dashboard": {}}}, ROOT)]
         self.assertEqual(labels, ["com.helm.integrity-check", "com.helm.capture", "com.helm.backup",
-                                  "com.helm.crash-watch", "com.helm.dashboard"])
+                                  "com.helm.crash-watch"])
 
     def test_the_listing_the_installer_reads_names_every_job_and_can_render_each(self) -> None:
         """Install and uninstall both loop over `--list`, so what the installer can create is
-        exactly what it can remove. A service left loaded after --uninstall would be an orphan
-        holding the port."""
+        exactly what it can remove."""
         listed = run(["--list", "--root", str(REAL_ROOT), "--home", str(HOME)]).splitlines()
         labels = [row.split("\t")[0] for row in listed]
         self.assertEqual(labels, [job.label for job in launchd.plan(launchd.read_registry(REAL_ROOT),
                                                                     REAL_ROOT)])
-        self.assertIn("com.helm.dashboard", labels)
+        self.assertIn("com.helm.capture", labels)
         for label in labels:
             with self.subTest(label=label):
                 rendered = run(["--plist", label, "--root", str(REAL_ROOT), "--home", str(HOME)])
                 self.assertEqual(plistlib.loads(rendered.encode("utf-8"))["Label"], label)
         with self.assertRaises(SystemExit):
             run(["--plist", "com.helm.nothing", "--root", str(REAL_ROOT)])
-
-    def test_a_service_needs_a_throttle_so_a_crash_loop_is_bounded(self) -> None:
-        for throttle in (0, -1):
-            with self.subTest(throttle=throttle):
-                registry = {"services": {"dashboard": {"command": ["dashboard/serve.py"],
-                                                       "throttle_s": throttle}}}
-                with self.assertRaises(ValueError):
-                    launchd.plan(registry, ROOT)
 
     def test_a_command_token_with_no_slash_is_a_bare_word(self) -> None:
         """`--no-open` is a flag, not a path. Only a token with a slash in it is helm's own."""
@@ -128,17 +119,17 @@ class PlistTest(unittest.TestCase):
         self.assertIs(job["RunAtLoad"], True)
         self.assertNotIn("StartCalendarInterval", job)
 
-    def test_the_service_is_kept_alive_with_a_bounded_throttle(self) -> None:
-        job = read("com.helm.dashboard")
+    def test_a_supervised_job_is_kept_alive_with_a_bounded_throttle(self) -> None:
+        job = plistlib.loads(launchd.plist(launchd.Job("com.helm.dashboard", (str(ROOT / "dashboard/serve.py"),),
+                                                       launchd.Supervised(15), "at login"), ROOT, HOME).encode())
         self.assertIs(job["RunAtLoad"], True)
         self.assertIs(job["KeepAlive"], True)
         self.assertEqual(job["ThrottleInterval"], 15)
-        self.assertEqual(job["ProgramArguments"], [str(ROOT / "dashboard/serve.py"), "--no-open"])
         self.assertNotIn("StartInterval", job)
         self.assertNotIn("StartCalendarInterval", job)
 
     def test_every_job_works_from_the_engine_root_and_logs_to_the_state_folder(self) -> None:
-        for label in ("com.helm.integrity-check", "com.helm.capture", "com.helm.dashboard"):
+        for label in ("com.helm.integrity-check", "com.helm.capture", "com.helm.backup"):
             with self.subTest(label=label):
                 job = read(label)
                 self.assertEqual(job["Label"], label)
@@ -152,7 +143,7 @@ class PlistTest(unittest.TestCase):
         """Host portability, checked rather than described: moving helm to another machine is a
         re-run of the installer, so nothing in a plist may come from anywhere but the root and
         the home directory passed in."""
-        for label in ("com.helm.integrity-check", "com.helm.capture", "com.helm.dashboard"):
+        for label in ("com.helm.integrity-check", "com.helm.capture", "com.helm.backup"):
             with self.subTest(label=label):
                 for token in text(label).split("<string>"):
                     value = token.split("</string>")[0]

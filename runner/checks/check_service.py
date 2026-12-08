@@ -1,65 +1,39 @@
 #!/usr/bin/env python3
-"""Report a service when the thing it keeps alive is not answering.
+"""Report every service that is not doing its job, and every service spec that is broken.
 
-Two ways it is broken and one way it is fine. The agent is loaded and the port answers, so
-there is nothing to say. The agent is loaded and nothing answers, which is a process that is
-crash looping or wedged, and its log says why. Or `models.json` names the service and no
-agent is loaded, which is a machine that was never installed or an `--uninstall` that took
-it away.
+The services are the catalog `runner/services.py` builds from the service specs. For each
+one: launchd holds it, a kept-alive service is running, its health address answers when it
+has one, and its tailscale serve mapping is in place. A spec that does not parse, or a name
+or port two services claim, is a line of its own. Healthy is silence.
 
 Every line says what is wrong in words. Nothing here is carried by colour.
 
-This only reports. `runner/install-routines.sh` is what installs it.
+This only reports. `runner/services.py install` is what installs.
 """
 from __future__ import annotations
 
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable
 
 ENGINE = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ENGINE / "runner"), str(ENGINE / "dashboard")]
+sys.path.insert(0, str(ENGINE / "runner"))
 
-import launchd  # noqa: E402
-import serve  # noqa: E402  the dashboard's port and probe, both named in exactly one place
-
-HOST = "127.0.0.1"
+import services  # noqa: E402
 
 
-# One row per service that has something to ask: the address a person would open, and the
-# probe. A service with no row here is checked for its agent and nothing else.
-Probe = Callable[[], bool]
-PROBES: dict[str, tuple[str, Probe]] = {
-    "dashboard": (f"http://{HOST}:{serve.DEFAULT_PORT}/api/health", lambda: serve.is_otto(HOST, serve.DEFAULT_PORT)),
-}
-
-
-def problems(registry: dict, loaded: Callable[[str], bool], reachable: Callable[[str], bool]) -> list[str]:
-    """`reachable` takes the service name and answers whether its probe passes."""
-    found: list[str] = []
-    for name in registry.get("services") or {}:
-        label = launchd.PREFIX + name
-        if not loaded(label):
-            found.append(f"FAIL  {label} is named in models.json but no launchd agent is loaded; "
-                         f"run runner/install-routines.sh")
-        elif name in PROBES and not reachable(name):
-            found.append(f"FAIL  {label} is loaded but nothing answers on {PROBES[name][0]}; "
-                         f"read ~/.helm/logs/{label}.err")
-    return found
-
-
-def probe(name: str) -> bool:
-    return PROBES[name][1]()
+def problems(found: services.Catalog, machine: services.Machine, now: datetime) -> list[str]:
+    _, _, lines = services.probe(found, machine, {}, now)
+    return [f"FAIL  {line}" for line in lines]
 
 
 def main() -> int:
-    registry = launchd.read_registry(ENGINE)
-    lines = problems(registry, launchd.is_loaded, probe)
+    found = services.catalog()
+    lines = problems(found, services.Machine(), datetime.now(timezone.utc))
     for line in lines:
         print(line)
-    counted = len(registry.get("services") or {})
     status = "PASS" if not lines else "FAIL"
-    print(f"{status}  {counted} services checked, {len(lines)} down")
+    print(f"{status}  {len(found.services)} services checked, {len(lines)} problems")
     return 1 if lines else 0
 
 

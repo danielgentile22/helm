@@ -189,7 +189,7 @@ class Job:
 
 def job_of(registry: dict, key: str) -> Job:
     """`routine:` and `quiet:` name a routine, `service:` a service. A loaded service that
-    models.json does not list has an empty spec."""
+    no service spec declares has an empty spec."""
     prefix, name = key.split(":", 1)
     kind: Kind = "service" if prefix == "service" else "routine"
     return Job(name, kind, dict((registry.get(f"{kind}s") or {}).get(name) or {}))
@@ -297,7 +297,11 @@ def brief(w: World, alert: Alert, env: dict[str, str] | None = None) -> str:
     facts = [("Does", job.spec.get("does")), ("Why", job.spec.get("why")), ("Writes", job.spec.get("writes"))]
     facts += [("Schedule", job.spec.get("schedule"))] if job.kind == "routine" else []
     facts += [
-        ("Command" if job.kind == "service" else "Script", f"`{job.command}` in the helm checkout" if job.command else None),
+        ("Script", f"`{job.command}` in the helm checkout" if job.kind == "routine" else None),
+        ("Command", f"`{job.command}` in `{job.spec.get('working_dir')}`" if job.kind == "service" and job.command else None),
+        ("Service spec", f"`{job.spec['source']}` (format in helm's runner/README.md, Services)"
+         if job.kind == "service" and job.spec.get("source") else None),
+        ("Health address", job.spec.get("health") if job.kind == "service" else None),
         ("Owning project", f"{job.spec.get('project') or 'helm'}, checked out at `{short(project)}`"),
         ("helm checkout", f"`{short(common.ENGINE)}`"),
         ("launchd label", f"`{job.label}`"),
@@ -307,7 +311,8 @@ def brief(w: World, alert: Alert, env: dict[str, str] | None = None) -> str:
     ]
     out += [f"- {name}: {value}" for name, value in facts if value]
     if not job.spec:
-        out.append(f"- models.json does not list this {job.kind}; launchd holds it anyway.")
+        out.append(f"- {'models.json' if job.kind == 'routine' else 'No service spec'} does not "
+                   f"{'list' if job.kind == 'routine' else 'declare'} this {job.kind}; launchd holds it anyway.")
 
     out += ["", "## What happened", ""]
     if status_text is None:

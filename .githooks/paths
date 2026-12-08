@@ -3,7 +3,7 @@
 
 ^(dashboard|runner|demo-vault|docs|ios|scripts|\.githooks|\.github)/
 ^skills/update-vault/
-^(models\.json|README\.md|CLAUDE\.md|AGENTS\.md|GLOSSARY\.md|LICENSE|\.gitignore|\.gitattributes|\.env\.example)$
+^(models\.json|helm-services\.toml|README\.md|CLAUDE\.md|AGENTS\.md|GLOSSARY\.md|LICENSE|\.gitignore|\.gitattributes|\.env\.example|\.python-version|\.node-version)$
 
 # Personal or runtime material that must never land, even inside an allowed folder.
 !(^|/)\.env($|\.(?!example$))

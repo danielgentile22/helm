@@ -13,7 +13,7 @@ a week is deleted. The same world evaluated twice writes nothing the second time
 |---|---|---|
 | a routine's status result is not a pass (a failure, or `flagged`: a finding) | `routine:` | background |
 | a routine has not run in twice its cadence | `quiet:` | background |
-| a service is not loaded, not running, or (the dashboard) not answering | `service:` | background |
+| a service is not loaded, not running, not answering its health address, or restarting over and over | `service:` | background |
 | the latest CI run on one of the owner's own pull requests failed | `ci:` | projects |
 | an open idea's due date is today or past | `idea:` | ideas |
 
@@ -49,6 +49,7 @@ import idea_edit  # noqa: E402
 import launchd  # noqa: E402
 import machine  # noqa: E402
 import push  # noqa: E402
+import services  # noqa: E402
 import triage  # noqa: E402
 from schedule import cadence_seconds, parse_schedule  # noqa: E402
 
@@ -56,6 +57,8 @@ Tab = Literal["projects", "ideas", "background", "devices"]
 TABS: tuple[Tab, ...] = ("projects", "ideas", "background", "devices")
 KEY = re.compile(r"^(routine|quiet|service|ci|idea):[A-Za-z0-9._#-]{1,120}$")
 KEEP_CLOSED = timedelta(days=7)
+# The service-health routine probes every five minutes; an older reading is not news.
+HEALTH_FRESH = timedelta(minutes=15)
 
 
 def stamp(dt: datetime) -> str:
@@ -147,7 +150,8 @@ def dashboard_up() -> bool:
 
 
 def world() -> World:
-    return World(json.loads((common.ENGINE / "models.json").read_text()), machine.launchctl_list(),
+    found = services.catalog(common.ENGINE, common.PROJECTS_DIR, common.STATE)
+    return World(services.registry(common.ENGINE, found), machine.launchctl_list(),
                  common.STATE, common.VAULT, datetime.now(common.local_tz(common.load_env())), dashboard_up)
 
 
@@ -205,25 +209,47 @@ def routines_quiet(w: World) -> Reading:
     return Reading("quiet:", tuple(found))
 
 
+def health_records(w: World) -> dict:
+    """The service-health routine's last probe of each service, when it is recent."""
+    doc = common.read_json(w.state / "status" / "service-health.json") or {}
+    last = background.stamp(doc.get("last_run"))
+    if last is None or w.now - datetime.fromisoformat(last) > HEALTH_FRESH:
+        return {}
+    records = doc.get("services")
+    return records if isinstance(records, dict) else {}
+
+
 def services_down(w: World) -> Reading:
-    """Every service models.json names, and any other loaded `com.helm.*` job that is not a
-    routine, the same set the Background tab lists."""
+    """Every service in the catalog, and any other loaded `com.helm.*` job that is not a
+    routine, the same set the Background tab lists. launchd is asked now; whether a running
+    service answers comes from the service-health routine's probe (and, for the dashboard,
+    from asking it now too). The fingerprint is the kind of trouble, so a new exit code
+    retitles an open alert without pushing it again."""
     routines = w.registry.get("routines") or {}
-    listed = set(w.registry.get("services") or {})
-    names = listed | {label[len(launchd.PREFIX):] for label in w.jobs
-                      if label.startswith(launchd.PREFIX) and label[len(launchd.PREFIX):] not in routines}
+    specs = w.registry.get("services") or {}
+    names = set(specs) | {label[len(launchd.PREFIX):] for label in w.jobs
+                          if label.startswith(launchd.PREFIX) and label[len(launchd.PREFIX):] not in routines}
+    records = health_records(w)
     found = []
     for name in sorted(names):
         job = w.jobs.get(launchd.PREFIX + name)
+        kind = (specs.get(name) or {}).get("kind") or "keep-alive"
+        record = records.get(name) if isinstance(records.get(name), dict) else {}
+        exit_note = f" (last exit {job.last_exit})" if job is not None and job.last_exit not in (None, 0) else ""
         if job is None:
-            what = "not loaded"
-        elif job.pid is None:
-            what = "not running"
-        elif name == "dashboard" and not w.dashboard_up():
-            what = "not answering"
+            what, detail = "not loaded", ""
+        elif kind == "keep-alive" and job.pid is None:
+            what, detail = "not running", exit_note
+        elif kind == "timed" and job.pid is None and job.last_exit not in (None, 0):
+            what, detail = "last run failed", exit_note
+        elif record.get("state") == "unhealthy" or (name == "dashboard" and not w.dashboard_up()):
+            what, detail = "not answering", ""
+        elif isinstance(record.get("restarts_1h"), int) and record["restarts_1h"] >= services.CRASH_LOOP:
+            last = f", last exit {job.last_exit}" if job.last_exit not in (None, 0) else ""
+            what, detail = "restarting", f" ({record['restarts_1h']} times in an hour{last})"
         else:
             continue
-        found.append(Condition(f"service:{name}", "background", f"{name} is down: {what}", what))
+        found.append(Condition(f"service:{name}", "background", f"{name} is down: {what}{detail}", what))
     return Reading("service:", tuple(found))
 
 

@@ -32,7 +32,7 @@ SESSIONS_DIR = STATUS / "sessions"
 # overrides both and points every producer at a copy, so a headless run writes into a
 # throwaway copy.
 VAULT = Path(os.environ.get("HELM_VAULT_ROOT") or Path.home() / "Vault")
-PROJECTS_DIR = Path.home() / "Projects"
+PROJECTS_DIR = Path(os.environ.get("HELM_PROJECTS") or Path.home() / "Projects")
 
 Department = Literal["Work", "Projects", "Chess", "Life"]
 DEPARTMENTS: tuple[Department, ...] = ("Work", "Projects", "Chess", "Life")

@@ -16,8 +16,8 @@
 #   ios        the iPhone app and its widget, through the shared iOS check stage (macOS)
 # With no --part: guard, engine and dashboard, and ios too in the full tier on a Mac with Xcode.
 #
-# The Python suites run with HELM_STATE and HELM_VAULT_ROOT in a temporary folder, so a
-# check never reads or writes the real state or vault.
+# The Python suites run with HELM_STATE, HELM_VAULT_ROOT and HELM_PROJECTS in a temporary
+# folder, so a check never reads or writes the real state, vault or repos.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
@@ -57,7 +57,7 @@ tier=full; [ $fast = 1 ] && tier=fast
 
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-export HELM_STATE="$scratch/state" HELM_VAULT_ROOT="$scratch/vault"
+export HELM_STATE="$scratch/state" HELM_VAULT_ROOT="$scratch/vault" HELM_PROJECTS="$scratch/projects"
 
 failed=()
 stage() {

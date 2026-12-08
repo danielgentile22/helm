@@ -75,6 +75,7 @@ project manager over the vault: projects, ideas, background routines and devices
 - [0048](0048-the-money-fetch-runs-on-haiku.md) The money fetch runs on Haiku
 - [0049](0049-the-helm-app-reads-money-with-its-own-token.md) The Helm app reads money with its own token
 - [0050](0050-a-routine-can-flag-a-finding.md) A routine can flag a finding
+- [0051](0051-repos-declare-services-in-a-spec-helm-installs.md) Repos declare services in a spec helm installs
 
 ## Numbering after the merge
 

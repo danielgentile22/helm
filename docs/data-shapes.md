@@ -112,8 +112,10 @@ disagrees with the machine.
 | Field | From |
 |---|---|
 | `name`, `schedule`, `model`, `effort`, `why`, `project`, `does`, `writes` | `models.json` |
-| `command` | what launchd runs, repo-relative: `runner/routines/<name>.sh`, or a service's `command` |
+| `command` | what launchd runs, repo-relative: `runner/routines/<name>.sh`, or a service's program and args as its spec gives them |
 | `kind` | `routine` when `models.json` lists it, `service` for any other `com.helm.*` job |
+| `listed`, `runs`, `schedule`, `source`, `ports`, `tailscale` | services only, from the service spec (`runner/services.py`): whether a spec declares it, `keep-alive`, `timed` or `socket`, the timed schedule, the spec file (home-relative), the ports it listens on, and its `{https, to}` tailscale serve mapping. A loaded job no spec declares has `listed` false and the rest null or empty |
+| `health` | services only: the `service-health` routine's last probe, `{state, ok, url, error, restarts_1h, tailscale_mapped, checked}`, or null before its first run (states below) |
 | `loaded`, `running`, `pid`, `last_exit` | `launchctl list` |
 | `paused` | its plist is in `~/.helm/disabled/` |
 | `problems` | the status file's `problems`, one line per problem the last run found (CI health writes them), at most 30 lines of 400 characters; `[]` when it wrote none |
@@ -123,6 +125,38 @@ disagrees with the machine.
 
 Run now is `launchctl kickstart`; pause and resume move the plist and boot it out or in.
 Services can be restarted from loopback only.
+
+## Service health status
+
+`~/.helm/status/service-health.json`, written every five minutes by the `service-health`
+routine (`runner/services.py probe --status`), and read by the alerts, the Background tab
+and the fleet panel.
+
+```json
+{"routine": "service-health", "last_run": "2026-09-20T12:00:00Z", "result": "pass", "failures": 0,
+ "problems": ["keel: running but http://127.0.0.1:8700/health does not answer (ConnectionRefusedError)"],
+ "services": {"keel": {
+   "repo": "keel", "label": "com.helm.keel", "kind": "keep-alive", "state": "unhealthy",
+   "pid": 4242, "last_exit": -15, "restarts_1h": 1, "ports": [8700],
+   "health": {"url": "http://127.0.0.1:8700/health", "ok": false, "status": null, "ms": null,
+              "error": "ConnectionRefusedError"},
+   "tailscale": {"https": 8701, "to": 8700, "present": true},
+   "checked": "2026-09-20T12:00:00Z"}},
+ "last_success": "2026-09-20T12:00:00Z"}
+```
+
+- `result` is `fail` only when a spec is broken or collides (`failures` counts those, and
+  their lines come first in `problems`); a service that is down is its own `service:` alert.
+- `kind` is `keep-alive`, `timed` or `socket`. `state` is `up`, `idle` (a timed or
+  per-connection service between starts), `unhealthy`, `down`, `failed` (a timed service's
+  last run exited non-zero) or `not loaded`. `up` and `idle` are healthy.
+- `repo` is the folder under `~/Projects` the spec came from, or a registered spec's `repo`.
+- `health` is null when the spec names no health address, and for a kept-alive service that
+  is not running. `kind` of the probe is in the URL: `http://` is a GET answering 2xx or 3xx,
+  `tcp://` a connect.
+- `tailscale.present` is null when `tailscale serve status` could not be read.
+- `restarts_1h` counts new pids seen in the last hour; the pids are kept in
+  `~/.helm/services/history.json`.
 
 ## Alert
 

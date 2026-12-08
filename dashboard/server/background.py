@@ -2,7 +2,8 @@
 machine (docs/data-shapes.md, Routine record).
 
 A routine is a row in models.json's `routines`; a service is any other `com.helm.*` job,
-listed in models.json's `services` or found loaded in launchd. Every input is handed in:
+declared in a service spec (the registry's `services`, filled by runner/services.py) or
+found loaded in launchd. Every input is handed in:
 the registry, launchd's answer from `machine.launchctl_list`, the state folder and `now`,
 so the tests build each one and the machine is never asked.
 """
@@ -128,11 +129,33 @@ def routine(name: str, spec: dict, jobs: dict[str, LaunchdJob], state: Path, now
     }
 
 
-def service(name: str, spec: dict | None, jobs: dict[str, LaunchdJob], state: Path) -> dict:
+def health_of(record: object) -> dict | None:
+    """The service-health routine's last probe of one service, trimmed to what a card shows."""
+    if not isinstance(record, dict) or not isinstance(record.get("state"), str):
+        return None
+    probe = record.get("health") if isinstance(record.get("health"), dict) else None
+    tail = record.get("tailscale") if isinstance(record.get("tailscale"), dict) else None
+    restarts = record.get("restarts_1h")
+    return {"state": record["state"],
+            "ok": None if probe is None else bool(probe.get("ok")),
+            "url": None if probe is None else probe.get("url"),
+            "error": None if probe is None else probe.get("error"),
+            "restarts_1h": restarts if isinstance(restarts, int) and not isinstance(restarts, bool) else 0,
+            "tailscale_mapped": None if tail is None else tail.get("present"),
+            "checked": stamp(record.get("checked"))}
+
+
+def service(name: str, spec: dict | None, jobs: dict[str, LaunchdJob], state: Path,
+            probes: dict | None = None) -> dict:
     label = PREFIX + name
     tail, updated = log_tail(state, label)
-    return {"name": name, "kind": "service", "why": (spec or {}).get("why"), "listed": spec is not None,
-            **described(spec or {}, [str(t) for t in (spec or {}).get("command") or []]),
+    spec_ = spec or {}
+    return {"name": name, "kind": "service", "why": spec_.get("why"), "listed": spec is not None,
+            **described(spec_, [str(t) for t in spec_.get("command") or []]),
+            "runs": spec_.get("kind"), "schedule": spec_.get("schedule"), "source": spec_.get("source"),
+            "ports": [p for p in spec_.get("ports") or [] if isinstance(p, int)],
+            "tailscale": spec_.get("tailscale"),
+            "health": health_of((probes or {}).get(name)),
             **launchd_fields(label, jobs), "log_tail": tail, "log_updated": updated}
 
 
@@ -143,7 +166,9 @@ def assemble(registry: dict, jobs: dict[str, LaunchdJob], state: Path, now: date
         name = label[len(PREFIX):]
         if label.startswith(PREFIX) and name not in routines:
             services.setdefault(name, None)
+    probes = (common.read_json(state / "status" / "service-health.json") or {}).get("services")
+    probes = probes if isinstance(probes, dict) else {}
     return {
         "routines": [routine(n, spec or {}, jobs, state, now) for n, spec in routines.items()],
-        "services": [service(n, services[n], jobs, state) for n in sorted(services)],
+        "services": [service(n, services[n], jobs, state, probes) for n in sorted(services)],
     }

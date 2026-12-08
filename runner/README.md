@@ -11,11 +11,13 @@ code, and everything that changes because something ran lives in `~/.helm/`
 
 ```
 runner/
-├── install-routines.sh   launchctl and the files in ~/Library/LaunchAgents, nothing else
-├── launchd.py            models.json turned into jobs and plist text, as pure functions
+├── install-routines.sh   the routines' launchctl calls and plists, then services.py install
+├── launchd.py            models.json's routines turned into jobs, and any job's plist text
+├── services.py           service specs: the catalog, the port registry, install, health
+├── service_run.py        starts a service with its env file loaded, then becomes it
 ├── schedule.py           the schedule grammar in models.json, parsed in one place
 ├── routines/             one script per routine
-├── producers/            capture.py and the four sources it runs, plus idea_edit.py
+├── producers/            capture.py and the sources it runs, plus idea_edit.py
 ├── jobs/                 the job search: LinkedIn fetch, screen, rank, tailor, report
 ├── hooks/                session_note.py, the three Claude Code session hooks
 ├── fixtures/crashes/     fictional crash reports for the crash watch's tests
@@ -57,50 +59,127 @@ runner/
 | `money` | every 30 min | haiku, low | Runs `money_fetch.py`: one headless Claude run allowed only Copilot Money's `get-accounts` and `get-account-balance-history`, whose tool results are checked in code and written to `~/.helm/money/balances.json` for `GET /api/money`. A failed run keeps the last good file and records its error. `docs/money.md`, ADR 0046 |
 | `crash-watch` | weekly sun 08:00 | sonnet, low | Runs `checks/check_crashes.py` over this Mac's crash reports for the past seven days. Writes a report only when something is wrong: a kernel panic, watchdog reset or unexpected shutdown, a process with five or more crashes, a crash loop, or a process that newly started crashing. Its status says `flagged`, not `fail` (ADR 0050) |
 | `ci-health` | every 6h | none | Runs `checks/check_ci.py` over every repo the `gh` account owns: failing latest runs, a lock on the whole account, scheduled workflows that stopped succeeding, jobs no runner took, offline self-hosted runners, old Dependabot pull requests. Its status says `flagged` with one line per problem, which the card lists |
+| `service-health` | every 5m | none | Runs `services.py probe --status` over every service in the service catalog: loaded, running, answering its health address, tailscale serve mapped, restarts in the last hour. A down service alerts as `service:<name>`; the routine fails only on a broken spec. See Services |
 | `doorbook-listings` | daily 06:30 | none | Runs the doorbook project's `scripts/listings/check.py`: checks the online listing of each house the phone marked for sale and records for sale, under contract, sold or off market. The addresses stay in `~/.helm/doorbook`. ADR 0040 |
 | `doorbook-market` | daily 06:00 | none | Runs the doorbook project's `scripts/market/sweep.py`: reads every listing in the area, for sale, under contract and sold, with agent and brokerage, into `~/.helm/doorbook/market.json`. A site that blocks the request is skipped, not failed. No Claude call. ADR 0040 |
 | `doorbook-debrief` | daily 21:00 | sonnet, medium | Runs the doorbook project's `scripts/debrief/debrief.py`: one headless Claude call with no tools over the latest finished work day's log, writing the debrief the phone's Review tab shows to `~/.helm/doorbook/debrief.json`. A day off writes nothing, and a day already debriefed is skipped without a call. ADR 0040 |
 
-A routine is a script on a timer. A service is a process launchd keeps alive, and
-there are three:
+A routine is a script on a timer, listed in `models.json`. A service is a process launchd
+keeps alive, starts on a schedule or starts per connection, declared in a service spec
+by whichever repo owns it (ADR 0051). helm's own are in `helm-services.toml`:
 
 | Service | Runs | Does |
 |---|---|---|
-| `dashboard` | at login, restarted if it exits | `dashboard/serve.py --no-open`, so `http://127.0.0.1:8642/` is answering without anyone starting it |
-| `doorbook-sync` | at login, restarted if it exits | the doorbook project's `scripts/listings/serve.py` on loopback 8664, fronted by `tailscale serve` on 8665: the phone sends its for-sale houses and reads back their listings. ADR 0040 |
-| `doorbook-test` | at login, restarted if it exits | the doorbook project's `scripts/listings/testservice.py` on loopback 8666, fronted by `tailscale serve` on 8667: Doorbook Test, the second phone app, pulls a copy of the real log and keeps what it sends in `~/.helm/doorbook-test/`, never the real folder. ADR 0040 |
+| `dashboard` | at login, restarted if it exits | `dashboard/serve.py --no-open` on loopback 8642 and the tailnet door's 8644, fronted by `tailscale serve` on 8643, so the dashboard is answering without anyone starting it |
+| `caffeinate` | at login, restarted if it exits | `caffeinate -ims`, so the Mac never sleeps under the services, the routines at fixed hours and the self-hosted runners |
 
-One launchd job per entry under `routines` and `services` in `models.json`, labelled
-`com.helm.<name>`. `daily HH:MM` becomes a `StartCalendarInterval`, `weekly <day> HH:MM`
-(`mon` to `sun`) one with a `Weekday`, `every Nm` becomes
-a `StartInterval` with `RunAtLoad`, so a laptop that wakes gets a fresh snapshot
-instead of waiting out the interval, and a service becomes `KeepAlive` with a
-`ThrottleInterval` so a crash loop costs a restart every 15 seconds rather than a
-busy core.
+Every routine is one launchd job labelled `com.helm.<name>`. `daily HH:MM` becomes a
+`StartCalendarInterval`, `weekly <day> HH:MM` (`mon` to `sun`) one with a `Weekday`,
+`every Nm` becomes a `StartInterval` with `RunAtLoad`, so a laptop that wakes gets a fresh
+snapshot instead of waiting out the interval.
 
 `launchd.py` is what decides all of that, as pure functions of the registry and the
 two paths handed to them, tested by reading the generated text back with `plistlib`
 the way launchd reads it. `install-routines.sh` runs `launchd.py --list` for the plan
-and `launchd.py --plist <label>` for each file, and owns `launchctl` and
-`~/Library/LaunchAgents` and nothing else. Both halves of the installer loop over the
-same listing, so what it can install is exactly what `--uninstall` removes. A routine
-paused from the dashboard (its plist in `~/.helm/disabled/`) stays paused through a
-reinstall: the installer refreshes the parked plist and loads nothing.
+and `launchd.py --plist <label>` for each file, and owns the routines' `launchctl` calls
+and files in `~/Library/LaunchAgents`. Both halves of the installer loop over the same
+listing, so what it can install is exactly what `--uninstall` removes. A routine paused
+from the dashboard (its plist in `~/.helm/disabled/`) stays paused through a reinstall: the
+installer refreshes the parked plist and loads nothing. Then it hands over to
+`services.py install`, and `--uninstall` to `services.py uninstall`.
 
 Install or reinstall after adding a routine or a service, or changing a schedule:
 
 ```sh
-runner/install-routines.sh              # generate every plist and load it
+runner/install-routines.sh              # every routine and every service, then orphans removed
 runner/install-routines.sh --uninstall  # unload and remove all of them
-runner/launchd.py --list                # the plan, without touching launchd
+runner/launchd.py --list                # the routines' plan, without touching launchd
 launchctl kickstart -k gui/$(id -u)/com.helm.capture     # run one now
-launchctl kickstart -k gui/$(id -u)/com.helm.dashboard   # restart the dashboard
+runner/services.py restart dashboard                      # restart a service
 ```
 
-A command in the registry is a list of tokens. A token with a slash in it is a path
-inside helm and is joined to whatever root the installer is run from; anything else
-is a bare word. Nothing names one machine, so moving helm to another is a
-re-run rather than an edit.
+A routine's command is its script, `runner/routines/<name>.sh`, joined to whatever root the
+installer is run from. Nothing names one machine, so moving helm to another is a re-run
+rather than an edit.
+
+## Services
+
+Any repo can have helm run its long-running processes. It commits a `helm-services.toml`
+at its root; a spec that must not be committed (a public repo with a private port, say)
+goes in `~/.helm/services/<anything>.toml` instead. `services.py` finds every spec each
+time it looks (helm's own, each folder under `~/Projects` except `archive/` and
+dot-folders, then the registered ones), so nothing keeps a list of them.
+
+```toml
+[service.keel]                      # the name: lowercase, digits, hyphens; label com.helm.keel
+does = "Serves Keel's phone app."   # one line for the dashboard (optional, like why and writes)
+program = "python3"                 # a bare word is found on PATH; ./serve.py is a file
+args = ["server.py", "--quiet"]     # passed as they are; a leading ~ becomes home
+working_dir = "app"                 # relative to the repo; the repo itself when left out
+env_file = ".env"                   # read at every start by service_run.py, never put in the plist
+env = { KEEL_MODE = "fast" }        # plain values, put in the plist (not PATH or HOME)
+port = 8700                         # or ports = [8700, 8702]; every port it listens on
+health = "/health"                  # GET on the first port; or a full http:// URL, or "tcp:8700"
+tailscale = { https = 8701 }        # tailscale serve --https=8701 to 127.0.0.1:<first port>
+                                    # (to = 8702 picks another of its ports)
+throttle_s = 15                     # the least time between restarts (default 15)
+process_type = "Interactive"        # launchd's ProcessType, when the default throttles it
+replaces = ["com.example.keel"]     # hand-made agents this takes over: removed at install
+```
+
+Three kinds, by what starts the process:
+
+| Kind | Spec | launchd |
+|---|---|---|
+| kept alive | neither key below (the default) | `RunAtLoad`, `KeepAlive`, `ThrottleInterval` |
+| timed | `schedule = "weekly sun 08:00"`, the grammar of `models.json` | `StartCalendarInterval` or `StartInterval` |
+| per connection | `socket = { port = 16000 }` (`host` defaults to `127.0.0.1`) | `Sockets` and `inetdCompatibility` with `Wait` false: launchd accepts and starts the program for each connection, the socket on its stdin and stdout, so no log file is attached |
+
+A registered spec has no repo to stand in, so it must give `working_dir` starting with `~` or
+`/`, and may name its `repo` (a folder under `~/Projects`) so the dashboard files it there.
+
+The catalog refuses, in words, a spec that does not parse or has an unknown key, a name two
+specs declare or a routine already has, and a port two services claim (any listening port,
+socket or tailscale https port): every service involved is left out and the rest still
+install. `services.py ports` is the one list of ports in use.
+
+Logs go to `~/.helm/logs/com.helm.<name>.out` and `.err`, where the Background tab reads
+them. `install` with no names also removes every `com.helm.*` agent that neither a routine
+nor a service declares (a paused routine is not one), so what is loaded is what is declared.
+
+```sh
+runner/services.py list                  # name, repo, kind, ports, spec file
+runner/services.py ports                 # the port registry
+runner/services.py check                 # every spec mistake; exit 1 if any
+runner/services.py plist keel            # the plist it would write
+runner/services.py install [keel ...]    # write, load, map tailscale serve, remove what it replaces
+runner/services.py uninstall [keel ...]  # unload, remove the plist, unmap tailscale serve
+runner/services.py restart keel          # launchctl kickstart -k
+runner/services.py status [keel ...]     # probe now; --json for the records; writes nothing
+```
+
+### Service health
+
+The `service-health` routine runs `services.py probe --status` every five minutes and
+writes `status/service-health.json`: per service its state, pid, last exit, restarts in the
+last hour (a new pid each time launchd restarts it, remembered in
+`~/.helm/services/history.json`), health probe and whether its tailscale serve mapping is in
+place (shape in `docs/data-shapes.md`). States:
+
+| State | Means |
+|---|---|
+| `up` | running, and answering when it has a health address |
+| `idle` | a timed or per-connection service between starts, which is normal |
+| `unhealthy` | running, but its health address does not answer |
+| `down` | a kept-alive service launchd holds that is not running |
+| `failed` | a timed service whose last run exited non-zero |
+| `not loaded` | declared, but launchd does not hold it |
+
+A service that is down is its own alert, `service:<name>` (below), not this routine's
+failure, so the routine says `pass` with one problem line per service for its card; three or
+more restarts in an hour is a problem too. A broken catalog makes it `fail`. The Background
+tab shows each service's state, health address, ports and spec, and the fleet panel one
+health column per repo.
 
 ## The integrity check
 
@@ -117,11 +196,10 @@ Six deterministic checks, then Claude only if one fails.
 - `checks/check_freshness.py` - every capture source in `agenda.json` and
   `projects.json` is succeeding and produced its rows within twice its cadence,
   read from those two files rather than from a status file summarising them
-- `checks/check_service.py` - every service in `models.json` has a launchd agent
-  loaded and something answering helm's own `/api/health` on the loopback port. It
-  reports an agent that is loaded but silent (the process is crash looping or wedged,
-  and `logs/com.helm.dashboard.err` says why) and a service the registry names on a
-  machine that was never installed. Each line says what is wrong in words
+- `checks/check_service.py` - every service spec parses and claims no name or port
+  another has, and every service is loaded, running and answering its health address, with
+  its tailscale serve mapping in place: the same probe as the `service-health` routine.
+  Each line says what is wrong in words
 - the dashboard's own checks, which nothing else runs on a schedule:
   `npm --prefix dashboard run check` (the loop guard, the model tests and the
   caching policy under `node --test`, the worker's own type check, then
@@ -274,7 +352,7 @@ percent-encoded (shape in `docs/data-shapes.md`):
 |---|---|---|---|
 | `routine:<name>` | background | its status result is not a pass | a later run passes |
 | `quiet:<name>` | background | no run in twice its cadence from `models.json` | it runs |
-| `service:<name>` | background | not loaded, not running, or (the dashboard) `/api/health` on loopback does not answer | it answers |
+| `service:<name>` | background | not loaded, not running (a timed one: its last run failed), not answering its health address in the last probe, or restarted three or more times in an hour | it answers |
 | `ci:<repo>#<n>` | projects | the latest CI on one of the owner's own open pull requests failed, from capture's GitHub rows | it passes, or the pull request leaves the open list |
 | `idea:<hash>` | ideas | an open idea's due date is today or past | it is done, dropped or promoted, or the date moves |
 

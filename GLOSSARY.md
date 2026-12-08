@@ -78,9 +78,22 @@ session, since nothing in helm is broken.
 _Avoid_: warning, failed
 
 **Service**:
-Something that runs all the time rather than on a schedule: a local server, a tunnel, a
-keep-awake process. Shown beside routines but never paused from the phone.
+A process launchd runs for a repo rather than a timer helm runs for itself: a local server,
+a keep-awake process, a check the repo owns, or a relay started per connection. Declared in a
+service spec, labelled `com.helm.<name>`. Shown beside routines but never paused from the
+phone.
 _Avoid_: daemon, agent
+
+**Service spec**:
+The `[service.<name>]` tables in a repo's `helm-services.toml`, or in a file under
+`~/.helm/services/`, that tell helm how to run a service: program, folder, env file, ports,
+health address, tailscale serve mapping, and whether it is kept alive, timed or started per
+connection (ADR 0051).
+_Avoid_: plist, unit file
+
+**Port registry**:
+Every port the service specs claim, built from them each time; a port two services claim
+keeps both out of the catalog. `runner/services.py ports` prints it.
 
 **Paused**:
 A routine that is not loaded in launchd and whose settings file sits in `~/.helm/disabled/`.
