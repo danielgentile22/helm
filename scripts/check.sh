@@ -21,6 +21,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
+# A hook exports git's repository variables, and a push from a linked worktree sets
+# GIT_DIR. Tests that build throwaway repos would inherit it and write into this one:
+# on 2026-12-07 a pre-push run set core.bare and a fake user in helm's own config.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX \
+	GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_QUARANTINE_PATH
 
 usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; }
 
