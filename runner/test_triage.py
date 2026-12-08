@@ -200,8 +200,6 @@ class BriefTest(TriageTest):
         self.assertIn("runner/routines/backup.sh", text)
         self.assertIn("pid none, last exit 1", text)
         self.assertIn("The owner is away", text)
-        self.assertNotIn("\u2014", text)
-        self.assertNotIn("\u2013", text)
 
     def test_a_status_that_names_a_report_says_to_read_it(self) -> None:
         self.status("integrity-check", {"result": "fail", "failures": 1, "last_run": alerts.stamp(self.now),

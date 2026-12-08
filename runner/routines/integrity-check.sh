@@ -137,7 +137,7 @@ $out
 Write a short section for a report: one bullet per broken thing, saying what
 broke, the most likely cause, and the single command or edit that fixes it. A
 broken pointer usually means a file moved and its router was not updated in the
-same turn. Be specific and terse. No preamble. No em dashes."
+same turn. Be specific and terse. No preamble."
 
 # The same detail lines as the count above, so a changed summary total alone is not news.
 hash=$(printf '%s\n' "$out" | grep -E '^ *FAIL' | grep -vE 'checked|drifting|targets missing' | shasum | cut -d' ' -f1)

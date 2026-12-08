@@ -29,8 +29,7 @@ Life sessions start in the vault, not here. Open this repo only to work on the e
   generated at install time.
 - **The four departments are hardcoded** (Work, Projects, Chess, Life). That is
   intended (ADR 0028).
-- Commit messages and docs use no em or en dashes as punctuation and carry no session
-  links.
+- Commit messages and docs carry no session links.
 
 ## Layout
 

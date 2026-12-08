@@ -43,8 +43,6 @@ EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}")
 EMAIL_OK = re.compile(r"@((.*\.)?example\.(com|org|net)|.*\.(test|invalid|example|local)|users\.noreply\.github\.com|anthropic\.com)$", re.I)
 PHONE = re.compile(r"(?<![\w.-])\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?![\w-])")
 MESSAGE_RULES = [
-    ("em dash", r"—"),
-    ("en dash used as punctuation", r"\s–\s"),
     ("session link", r"(?i)claude-session:|claude\.ai/code/session"),
 ]
 
@@ -123,14 +121,9 @@ def check_paths(paths, report, deny_terms):
                 report.add(p, f"path contains a denied term ({term})")
 
 
-DOC_DASH = re.compile(r"\u2014|\s\u2013\s")
-
-
 def check_diff(diff, report, deny_terms):
     for path, n, text in added_lines(diff):
         where = f"{path}:{n}"
-        if path.endswith(".md") and DOC_DASH.search(text):
-            report.add(where, "em dash or spaced en dash in a doc; use two sentences, a colon or a comma")
         for term, rx in deny_terms:
             if rx.search(text):
                 report.add(where, f"denied term ({term})")

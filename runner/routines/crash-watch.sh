@@ -103,7 +103,7 @@ cause read from the exception and frames, and one to three concrete things to tr
 example a setting to reset, a cache or file to remove, an app to update, or filing a
 Feedback Assistant report with Apple when it is an operating system bug with nothing to
 fix locally). Say plainly when several processes share one cause. Be specific and terse.
-No preamble, no headings, no em dashes."
+No preamble, no headings."
 
 # Only the answer goes in the report. claude prints notices (a sign-in about to expire) on
 # stderr, which belongs in the log, or in the report only when the call failed.
