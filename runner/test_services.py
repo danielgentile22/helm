@@ -218,9 +218,15 @@ class PlistTest(Folder):
         self.assertTrue(job["StandardErrorPath"].endswith("logs/com.helm.keel.err"))
 
     def test_a_bare_program_is_found_on_the_job_s_path_now(self) -> None:
-        self.repo("keel", '[service.keel]\nprogram = "sh"\nargs = ["-c", "true"]\n')
+        # The program sits only in the job's own ~/.local/bin, so the test passes on any host
+        # and proves the job's PATH is searched, not this process's.
+        tool = self.home / ".local" / "bin" / "keel-serve"
+        tool.parent.mkdir(parents=True, exist_ok=True)
+        tool.write_text("#!/bin/sh\n")
+        tool.chmod(0o755)
+        self.repo("keel", '[service.keel]\nprogram = "keel-serve"\nargs = ["--fast"]\n')
         [s] = self.catalog().services
-        self.assertEqual(self.read(s)["ProgramArguments"][0], "/bin/sh")
+        self.assertEqual(self.read(s)["ProgramArguments"][:2], [str(tool), "--fast"])
 
     def test_an_env_file_is_read_at_start_by_the_wrapper_never_copied(self) -> None:
         repo = self.repo("keel", '[service.keel]\nprogram = "./serve.py"\nenv_file = ".env"\n')

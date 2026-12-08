@@ -27,7 +27,7 @@ AGENTS="$HOME/Library/LaunchAgents"
 UID_NUM="$(id -u)"
 
 if [ "${1:-}" != "--uninstall" ]; then
-	check_log="$(mktemp -t helm-install-check)"
+	check_log="$(mktemp "${TMPDIR:-/tmp}/helm-install-check.XXXXXX")"
 	if ! "$ENGINE/scripts/check.sh" --fast --part guard,engine >"$check_log" 2>&1; then
 		tail -40 "$check_log"
 		rm -f "$check_log"

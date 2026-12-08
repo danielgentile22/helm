@@ -26,7 +26,7 @@ STATE="${HELM_STATE:-$HOME/.helm}"
 REPORT_DIR="$VAULT/Inbox/runs/crash-watch"
 REPORT="$REPORT_DIR/$DAY.md"
 HISTORY="$STATE/crash-watch/seen.json"
-EVIDENCE="$(mktemp -t crash-watch)"
+EVIDENCE="$(mktemp "${TMPDIR:-/tmp}/crash-watch.XXXXXX")" || exit 1
 # Alerts read the status written below, after this run has printed its output, so a
 # fix session's log tail includes this run (ADR 0039, ADR 0041).
 trap 'rm -f "$EVIDENCE" "$EVIDENCE.err"; python3 "$ENGINE/runner/alerts.py"' EXIT
