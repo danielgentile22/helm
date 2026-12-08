@@ -196,7 +196,7 @@ export interface Service {
 }
 
 export interface ServiceHealth {
-  state: "up" | "unhealthy" | "down" | "not loaded" | "idle" | "failed";
+  state: "up" | "starting" | "unhealthy" | "down" | "not loaded" | "idle" | "failed";
   /** Whether the health address answered; null when the spec names none. */
   ok: boolean | null;
   url: string | null;

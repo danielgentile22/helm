@@ -22,7 +22,7 @@ from typing import Literal
 Tone = Literal["bad", "warn", "ok"]
 CiState = Literal["ok", "failing", "account-blocked", "unknown"]
 
-HEALTHY_SERVICES = {"up", "idle"}
+HEALTHY_SERVICES = {"up", "idle", "starting"}
 # A worktree kept because it holds work. `locked` and `recent` (in use) are not a nudge.
 KEPT_FOR_WORK = {"unmerged", "dirty"}
 ACCOUNT_REPOS = re.compile(r"\((\d+) repos?: (?P<names>[^)]*)\)\s*$")

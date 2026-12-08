@@ -148,8 +148,9 @@ and the fleet panel.
 - `result` is `fail` only when a spec is broken or collides (`failures` counts those, and
   their lines come first in `problems`); a service that is down is its own `service:` alert.
 - `kind` is `keep-alive`, `timed` or `socket`. `state` is `up`, `idle` (a timed or
-  per-connection service between starts), `unhealthy`, `down`, `failed` (a timed service's
-  last run exited non-zero) or `not loaded`. `up` and `idle` are healthy.
+  per-connection service between starts), `starting` (running under three minutes and not
+  answering yet), `unhealthy`, `down`, `failed` (a timed service's last run exited
+  non-zero) or `not loaded`. `up`, `idle` and `starting` are healthy.
 - `repo` is the folder under `~/Projects` the spec came from, or a registered spec's `repo`.
 - `health` is null when the spec names no health address, and for a kept-alive service that
   is not running. `kind` of the probe is in the URL: `http://` is a GET answering 2xx or 3xx,

@@ -255,9 +255,11 @@ class FakeMachine:
         self.jobs: dict = {}
         self.serve: dict | None = {"Web": {}}
         self.answers: dict[str, tuple] = {}
+        self.ages: dict[int, int] = {}
         self.machine = services.Machine(agents=agents, home=home, run=self.run, jobs=lambda: self.jobs,
                                         reach=lambda h: self.answers.get(h.url, (True, 200, 2, None)),
-                                        serve_status=lambda: self.serve, sleep=lambda s: None)
+                                        serve_status=lambda: self.serve, age=lambda pid: self.ages.get(pid, 86400),
+                                        sleep=lambda s: None)
 
     def run(self, argv: list[str]) -> tuple[int, str]:
         self.calls.append(argv)
@@ -378,6 +380,24 @@ class ProbeTest(Folder):
         records, _, lines = self.probe()
         self.assertEqual((records["keel"]["state"], records["keel-check"]["state"]), ("unhealthy", "idle"))
         self.assertEqual(lines, ["keel: running but http://127.0.0.1:8700/health does not answer (ConnectionRefusedError)"])
+
+    def test_a_process_under_three_minutes_old_that_does_not_answer_yet_is_starting(self) -> None:
+        self.fake.serve = None
+        self.fake.jobs = {"com.helm.keel": services.LaunchdJob(42, None), "com.helm.keel-check": services.LaunchdJob(None, 0),
+                          "com.helm.keel-relay": services.LaunchdJob(None, 0)}
+        self.fake.answers["http://127.0.0.1:8700/health"] = (False, None, None, "ConnectionRefusedError")
+        self.fake.ages[42] = 40
+        records, _, lines = self.probe()
+        self.assertEqual((records["keel"]["state"], lines), ("starting", []))
+        self.fake.ages[42] = 400
+        self.assertEqual(self.probe()[0]["keel"]["state"], "unhealthy")
+
+    def test_the_age_of_a_process_is_read_from_ps(self) -> None:
+        for text, seconds in (("01:31", 91), ("02:00:05", 7205), ("3-01:00:00", 262800)):
+            with mock.patch.object(services, "run_command", lambda argv, t=text: (0, f"  {t}\n")):
+                self.assertEqual(services.process_age(1), seconds)
+        with mock.patch.object(services, "run_command", lambda argv: (1, "")):
+            self.assertIsNone(services.process_age(1))
 
     def test_a_missing_tailscale_mapping_is_a_problem_once_the_service_is_up(self) -> None:
         self.fake.jobs = {"com.helm.keel": services.LaunchdJob(42, None), "com.helm.keel-check": services.LaunchdJob(None, 0),

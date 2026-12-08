@@ -172,6 +172,7 @@ place (shape in `docs/data-shapes.md`). States:
 |---|---|
 | `up` | running, and answering when it has a health address |
 | `idle` | a timed or per-connection service between starts, which is normal |
+| `starting` | running for under three minutes and not answering yet, so a restart is not an outage |
 | `unhealthy` | running, but its health address does not answer |
 | `down` | a kept-alive service launchd holds that is not running |
 | `failed` | a timed service whose last run exited non-zero |

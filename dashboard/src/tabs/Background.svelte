@@ -26,6 +26,7 @@
     const h = service.health;
     if (!service.loaded) return { tone: service.listed ? "fail" : "off", label: "not loaded" };
     if (h?.state === "unhealthy") return { tone: "fail", label: "running but not answering" };
+    if (h?.state === "starting") return { tone: "pending", label: "starting, not answering yet" };
     if (h?.state === "failed") return { tone: "fail", label: "its last run failed" };
     if (service.running) return { tone: "pass", label: h?.ok ? "running and answering" : "running" };
     if (service.runs === "socket") return { tone: "pass", label: "waiting for a connection" };

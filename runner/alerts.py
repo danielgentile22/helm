@@ -243,7 +243,8 @@ def services_down(w: World) -> Reading:
             what, detail = "not running", exit_note
         elif kind == "timed" and job.pid is None and job.last_exit not in (None, 0):
             what, detail = "last run failed", exit_note
-        elif record.get("state") == "unhealthy" or (name == "dashboard" and not w.dashboard_up()):
+        elif record.get("state") == "unhealthy" or (
+                name == "dashboard" and record.get("state") != "starting" and not w.dashboard_up()):
             what, detail = "not answering", ""
         elif isinstance(record.get("restarts_1h"), int) and record["restarts_1h"] >= services.CRASH_LOOP:
             last = f", last exit {job.last_exit}" if job.last_exit not in (None, 0) else ""

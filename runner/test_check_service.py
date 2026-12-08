@@ -42,7 +42,7 @@ class CheckServiceTest(unittest.TestCase):
     def machine(self) -> services.Machine:
         return services.Machine(agents=Path("/nowhere"), jobs=lambda: self.jobs,
                                 reach=lambda h: (self.ok, 200 if self.ok else None, 3, None if self.ok else "ConnectionRefusedError"),
-                                serve_status=lambda: None, run=lambda argv: (0, ""))
+                                serve_status=lambda: None, run=lambda argv: (0, ""), age=lambda pid: 86400)
 
     def test_installed_and_answering_says_nothing(self) -> None:
         """Silence is the passing case. A routine that writes something every day is a routine

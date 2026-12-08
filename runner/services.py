@@ -62,6 +62,9 @@ LOOPBACK = "127.0.0.1"
 PROBE_TIMEOUT_S = 3
 CRASH_LOOP = 3
 HISTORY = timedelta(hours=1)
+# A process younger than this whose health address does not answer yet is starting, not
+# broken: the dashboard runs its checks and a build before it listens.
+STARTING_S = 180
 
 KEYS = {"does", "why", "writes", "repo", "program", "args", "working_dir", "env_file", "env",
         "keep_alive", "throttle_s", "schedule", "socket", "port", "ports", "health",
@@ -510,6 +513,7 @@ class Machine:
     jobs: Callable[[], dict] = None  # type: ignore[assignment]
     reach: Callable[[Health], tuple[bool, int | None, int | None, str | None]] = None  # type: ignore[assignment]
     serve_status: Callable[[], dict | None] = None  # type: ignore[assignment]
+    age: Callable[[int], int | None] = None  # type: ignore[assignment]
     sleep: Callable[[float], None] = time.sleep
 
     def __post_init__(self) -> None:
@@ -517,6 +521,7 @@ class Machine:
         self.jobs = self.jobs or launchctl_jobs
         self.reach = self.reach or reach
         self.serve_status = self.serve_status or tailscale_serve_status
+        self.age = self.age or process_age
 
 
 def run_command(argv: list[str]) -> tuple[int, str]:
@@ -543,6 +548,16 @@ def launchctl_jobs() -> dict[str, LaunchdJob]:
             jobs[label] = LaunchdJob(int(pid) if pid.lstrip("-").isdigit() else None,
                                      int(status) if status.lstrip("-").isdigit() else None)
     return jobs
+
+
+def process_age(pid: int) -> int | None:
+    """Seconds since the process started, from `ps -o etime` ([[dd-]hh:]mm:ss)."""
+    code, out = run_command(["ps", "-o", "etime=", "-p", str(pid)])
+    m = re.fullmatch(r"(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)", out.strip()) if code == 0 else None
+    if not m:
+        return None
+    days, hours, minutes, seconds = (int(g or 0) for g in m.groups())
+    return ((days * 24 + hours) * 60 + minutes) * 60 + seconds
 
 
 def reach(h: Health) -> tuple[bool, int | None, int | None, str | None]:
@@ -713,6 +728,8 @@ def probe_one(s: Service, jobs: dict, m: Machine, serve: dict | None, history: d
         state = "not loaded"
     elif s.kind == "keep-alive":
         state = "down" if pid is None else "unhealthy" if health is not None and not health["ok"] else "up"
+        if state == "unhealthy" and (age := m.age(pid)) is not None and age < STARTING_S:
+            state = "starting"
     elif s.kind == "timed":
         state = "up" if pid is not None else "failed" if last_exit not in (None, 0) else "idle"
     else:
@@ -735,6 +752,8 @@ def problem_of(name: str, r: dict) -> str | None:
         return f"{name}: not running{exit_note}; read ~/.helm/logs/{r['label']}.err"
     if state == "failed":
         return f"{name}: its last run failed{exit_note}; read ~/.helm/logs/{r['label']}.err"
+    if state == "starting":
+        return None
     if state == "unhealthy":
         why = health["error"] or (f"HTTP {health['status']}" if health["status"] else "no answer")
         return f"{name}: running but {health['url']} does not answer ({why})"
