@@ -30,6 +30,7 @@ runner/
 ├── logs/                 launchd stdout and stderr
 ├── metrics/              metrics.csv, one row per reading
 ├── dashboard-auth/       the dashboard's passkeys and sessions
+├── services/             service specs registered by hand, and the restart history
 ├── backup/               where the backup routine writes, when it last did, and the
 │                         exclude list of paths under ~/Projects it never enters
 └── triage/               fix sessions: the enabled switch and one ledger folder per day

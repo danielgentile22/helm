@@ -46,6 +46,9 @@ class BackupTest(unittest.TestCase):
         (self.state / "threads" / "t.json").write_text("{}")
         (self.state / "doorbook" / "backups").mkdir(parents=True)
         (self.state / "doorbook" / "latest.json").write_text("{}")
+        (self.state / "services").mkdir()
+        (self.state / "services" / "compiler.toml").write_text("[service.compiler]\n")
+        (self.state / "services" / "history.json").write_text("{}")
 
         self.projects = self.home / "Projects"
 
@@ -73,6 +76,8 @@ class BackupTest(unittest.TestCase):
         listed = subprocess.run(["tar", "-tzf", str(self.drive / "latest" / "state.tar.gz")],
                                 capture_output=True, text=True, check=True).stdout.split()
         self.assertIn("doorbook/latest.json", listed)
+        self.assertIn("services/compiler.toml", listed, "a hand-registered spec is in no repo")
+        self.assertNotIn("services/history.json", listed, "restart history rebuilds itself")
         self.assertEqual(self.run_backup()["result"], "fresh", "a second run within 12 hours skips")
 
     def test_an_absent_drive_is_a_pass_while_the_last_copy_is_recent(self) -> None:

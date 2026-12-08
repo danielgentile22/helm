@@ -3,8 +3,9 @@
 #
 # Refreshes a local snapshot of what cannot be rebuilt: the vault (a verified git bundle
 # plus a tarball of the working tree, so uncommitted notes survive) and the state worth
-# keeping (chat threads, push subscriptions, passkey credentials, the guard's deny list, and
-# Doorbook's copy of the phone's log with its daily backups).
+# keeping (chat threads, push subscriptions, passkey credentials, the guard's deny list,
+# Doorbook's copy of the phone's log with its daily backups, and the service specs registered
+# by hand in ~/.helm/services, which no repo holds; their restart history is left out).
 #
 # It also saves every git repo under ~/Projects that has no remote, since nothing else holds
 # a copy: a verified bundle and a tarball of the files git does not ignore, so uncommitted
@@ -76,11 +77,11 @@ git bundle verify "$IN/vault.bundle" >/dev/null 2>&1 || fail "vault bundle does 
 tar -czf "$IN/vault-tree.tar.gz" -C "$(dirname "$VAULT")" --exclude "$(basename "$VAULT")/.git" "$(basename "$VAULT")" 2>/dev/null || fail "vault tree"
 
 state=()
-for p in threads auth push dashboard-auth guard settings.json doorbook; do
+for p in threads auth push dashboard-auth guard settings.json doorbook services; do
 	[ -e "$STATE/$p" ] && state+=("$p")
 done
 if [ ${#state[@]} -gt 0 ]; then
-	tar -czf "$IN/state.tar.gz" -C "$STATE" "${state[@]}" 2>/dev/null || fail "state"
+	tar -czf "$IN/state.tar.gz" --exclude services/history.json -C "$STATE" "${state[@]}" 2>/dev/null || fail "state"
 fi
 
 # Local-only repos. Each lands at repos/<path under ~/Projects>.bundle and -tree.tar.gz.
