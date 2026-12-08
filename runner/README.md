@@ -298,19 +298,20 @@ launchctl kickstart -k gui/$(id -u)/com.helm.ci-health
 
 The skills repo keeps an environment doctor (`scripts/doctor/doctor.sh`): one probe per
 setup rule, each ending PASS, FAIL or MANUAL, which catches drift only when someone runs it.
-`checks/check_doctor.py` runs it weekly from `$HELM_SKILLS_ROOT` (default `~/Projects/skills`)
-with stdin from `/dev/null` and in a session of its own, so no probe can wait on a terminal,
-and parses its text: `== <section>` lines, one line per probe, and the closing
-`== N pass, N fail, N manual`, which must agree with the lines. Probes are named
-`<section>/<probe>`.
+`checks/check_doctor.py` runs `doctor.sh --batch` weekly from `$HELM_SKILLS_ROOT` (default
+`~/Projects/skills`), the mode the doctor keeps stable for routines: it never prompts, its exit
+codes are fixed, and it ends with `doctor: N pass, N fail, N manual, N cleaned (<time>)`. It
+also gets stdin from `/dev/null` and a session of its own, so no probe can wait on a terminal.
+The check parses the text: `== <section>` lines, one line per probe, `CLEAN` lines from the
+doctor's cleanup pass, and the closing counts, which must agree with the lines (no probes at
+all is an error too). Probes are named `<section>/<probe>`.
 
 A failing probe is drift in the machine, not this routine's failure, so the status says
 `flagged` (ADR 0050) with one problem line per failing probe. `~/.helm/doctor/last.json` keeps
 the last run's failing probes, and the status's `fingerprint` moves only when a probe fails
 that was not failing then: a failure that persists alerts once, and one that comes back
 after a clean run alerts again (the alert prefers a status's `fingerprint` to its weekly
-`report` path). Any FAIL or
-MANUAL line writes `Inbox/runs/doctor/<day>.md` with the full output; a clean run deletes
+`report` path). Any FAIL or MANUAL line writes `Inbox/runs/doctor/<day>.md` with the full output; a clean run deletes
 it. Either way the routine commits that folder, and only it, in the vault. A doctor that is
 missing, hangs past 15 minutes, or prints something unreadable is a `fail`.
 

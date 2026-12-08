@@ -60,6 +60,17 @@ class ParseTest(unittest.TestCase):
         with self.assertRaisesRegex(DoctorError, "lines say 1, 0, 0"):
             parse("== repos\nPASS   keel  fine\n== 2 pass, 0 fail, 0 manual\n")
 
+    def test_batch_mode_s_summary_and_clean_lines_are_read(self) -> None:
+        probes = parse("CLEAN  trash  removed 3 folders\n== repos\nPASS   keel  fine\nFAIL   compiler  broken\n"
+                       "== 1 pass, 1 fail, 0 manual\ndoctor: 1 pass, 1 fail, 0 manual, 1 cleaned (2026-09-20T12:00:00Z)\n")
+        self.assertEqual([p.name for p in probes], ["repos/keel", "repos/compiler"])
+        with self.assertRaisesRegex(DoctorError, "lines say 1, 0, 0"):
+            parse("== repos\nPASS   keel  fine\n== 1 pass, 0 fail, 0 manual\ndoctor: 2 pass, 0 fail, 0 manual, 0 cleaned (x)\n")
+
+    def test_no_probes_at_all_is_an_error(self) -> None:
+        with self.assertRaisesRegex(DoctorError, "ran no probes"):
+            parse("== 0 pass, 0 fail, 0 manual\n")
+
 
 class FingerprintTest(unittest.TestCase):
     def test_nothing_failing_has_no_fingerprint(self) -> None:

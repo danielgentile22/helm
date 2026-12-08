@@ -9,9 +9,11 @@
 The doctor (`$HELM_SKILLS_ROOT/scripts/doctor/doctor.sh`, default `~/Projects/skills`) is a
 set of probes over the machine's setup, each ending in one verdict. Its output is plain text:
 a `== <section>` line per section, one `PASS|FAIL|MANUAL  <probe>  <reason>` line per probe,
-and a last line `== N pass, N fail, N manual`. It exits 1 when any probe fails. It has no
-batch mode, so this runs it as it is with stdin from /dev/null and in a new session, which
-leaves it no terminal to ask anything of, and parses the text.
+and `== N pass, N fail, N manual`. It exits 1 when any probe fails. It runs with `--batch`,
+which promises it never prompts and ends with `doctor: N pass, N fail, N manual, N cleaned
+(<time>)`; it is also given stdin from /dev/null and a new session, so even a probe that
+forgets has no terminal to ask anything of. `CLEAN` lines from its cleanup pass are kept in
+the report and counted.
 
 A probe is named `<section>/<probe>`, since two sections may hold probes of the same name.
 
@@ -84,14 +86,22 @@ class Probe:
         return f"{self.name}: {self.reason}"[:MAX_LINE] if self.reason else self.name[:MAX_LINE]
 
 
+BATCH = re.compile(r"^doctor: (\d+) pass, (\d+) fail, (\d+) manual, (\d+) cleaned\b")
+
+
 def parse(text: str) -> list[Probe]:
     """Every probe line, named by its section. Raises DoctorError when the summary line is
-    missing or disagrees with the lines, since then the output was cut short or changed shape."""
+    missing or disagrees with the lines, since then the output was cut short or changed shape,
+    and when there are no probes at all (a doctor too old for `--batch` reads it as a section
+    filter that matches nothing)."""
     section = ""
     probes: list[Probe] = []
     summary = None
     for raw in text.splitlines():
         line = raw.rstrip()
+        if m := BATCH.match(line):
+            summary = tuple(int(g) for g in m.groups()[:3])
+            continue
         if m := SUMMARY.match(line):
             summary = tuple(int(g) for g in m.groups())
             continue
@@ -103,6 +113,8 @@ def parse(text: str) -> list[Probe]:
             probes.append(Probe(verdict, f"{section}/{name}" if section else name, reason.strip()))
     if summary is None:
         raise DoctorError("the doctor printed no summary line (`== N pass, N fail, N manual`)")
+    if not probes:
+        raise DoctorError("the doctor ran no probes; is the skills checkout older than doctor.sh --batch?")
     counted = tuple(sum(p.verdict == v for p in probes) for v in ("PASS", "FAIL", "MANUAL"))
     if counted != summary:
         raise DoctorError(f"the doctor's summary says {summary[0]} pass, {summary[1]} fail, {summary[2]} manual, "
@@ -116,7 +128,7 @@ def run_doctor(script: Path) -> tuple[str, int]:
     if not script.is_file():
         raise DoctorError(f"the doctor is missing: {tilde(script)} (set HELM_SKILLS_ROOT to the skills repo)")
     try:
-        r = subprocess.run(["bash", str(script)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        r = subprocess.run(["bash", str(script), "--batch"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, text=True, timeout=TIMEOUT_S, start_new_session=True)
     except subprocess.TimeoutExpired as e:
         raise DoctorError(f"the doctor did not finish in {TIMEOUT_S}s") from e
