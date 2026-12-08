@@ -2,6 +2,8 @@ name: CI
 
 # Every job runs the one check, scripts/check.sh, at the full tier for its part. Linux runs
 # the parts that need no Mac; the iPhone app is in ios.yml, on the self-hosted Mac runner.
+# Python and Node come from .python-version and .node-version, the files mise and a local
+# shell read too, so CI tests what the routines run.
 on:
   push:
     branches: [main]
@@ -18,7 +20,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version-file: .python-version
       - run: scripts/check.sh --part guard
 
   engine:
@@ -27,7 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version-file: .python-version
       - run: scripts/check.sh --part engine
 
   dashboard:
@@ -36,10 +38,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version-file: .python-version
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version-file: .node-version
           cache: npm
           cache-dependency-path: dashboard/package-lock.json
       - run: scripts/check.sh --part dashboard

@@ -3,7 +3,6 @@ node_modules/
 *.tsbuildinfo
 .playwright-cli/
 .playwright-mcp/
-.cate/
 
 # generated review artifacts (contain machine-local paths)
 docs/audits/
@@ -16,4 +15,3 @@ dashboard/dist/
 
 # Local agent tooling state
 .claude/
-.conductor/
