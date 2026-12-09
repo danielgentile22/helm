@@ -42,7 +42,7 @@ Life sessions start in the vault, not here. Open this repo only to work on the e
 | `helm-services.toml` | helm's own services (dashboard, caffeinate) in the service spec format every repo can use (ADR 0051) |
 | `scripts/check.sh` | The one check: every test suite, by tier and part, for people, hooks and CI |
 | `demo-vault/` | A vault of fictional data |
-| `ios/` | The native iPhone app and its Helm Pulse widget, a client of the dashboard's JSON (ADR 0047) |
+| `ios/` | The native iPhone and iPad app and its Helm Pulse widget, a client of the dashboard's JSON (ADR 0047) |
 
 ## Run and verify
 

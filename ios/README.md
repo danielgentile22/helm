@@ -1,6 +1,8 @@
-# Helm for iPhone
+# Helm for iPhone and iPad
 
-A native SwiftUI app for helm's dashboard. It shows the same four tabs as the web page
+A native SwiftUI app for helm's dashboard. It is universal: on iPad it runs in all four
+orientations and in Split View, Slide Over and Stage Manager windows, with the phone's
+layout at every size for now. It shows the same four tabs as the web page
 (Projects, Ideas, Background and Devices) and makes the same writes, and it adds a Home
 Screen and Lock Screen widget, Helm Pulse, that turns red when a routine or service breaks.
 It is a client of the engine in this repo: it only reads and writes the dashboard server's
