@@ -27,7 +27,7 @@
     off: "Get a notification when something goes wrong: a routine fails or goes quiet, a service is down, CI fails on your pull request, or an idea is due.",
     blocked: "Notifications are blocked for helm in this browser's settings. Allow them there, then come back.",
     "needs-home-screen":
-      "On iPhone, notifications work from the home screen app only. In Safari tap Share, then Add to Home Screen, open helm from the home screen, and turn them on here.",
+      "On iPhone and iPad, notifications work from the home screen app only. In Safari tap Share, then Add to Home Screen, open helm from the home screen, and turn them on here.",
     unsupported: "This browser cannot receive notifications.",
   };
 </script>

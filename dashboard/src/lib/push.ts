@@ -5,7 +5,10 @@ import { fetchJson } from "./api";
 
 export type PushState = "on" | "off" | "blocked" | "needs-home-screen" | "unsupported";
 
-const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+// iPadOS Safari asks for desktop sites, so its user agent says Macintosh: a Mac with a touch
+// screen is an iPad.
+const IOS =
+  /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 function standalone(): boolean {
   return matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;

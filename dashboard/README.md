@@ -416,8 +416,11 @@ tailscale serve --bg --https=8643 http://127.0.0.1:8644
 launchctl kickstart -k gui/$(id -u)/com.helm.dashboard
 ```
 
-The page signs in with the passkey when a read or a write answers 401; enrolling still runs from
-`serve.py --enroll`. Passkeys and sessions live under `~/.helm/dashboard-auth/`.
+The page signs in with the passkey when a read or a write answers 401. To add a device, run
+`serve.py --enroll` and open the link it prints on that device: `/enroll?token=…` makes the
+passkey there (Face ID, Touch ID or the passcode) and lands signed in. The link works once, for
+ten minutes. A passkey that already synced to the device through iCloud Keychain needs no
+enrolling: sign in with it. Passkeys and sessions live under `~/.helm/dashboard-auth/`.
 
 ### The Helm app's token
 

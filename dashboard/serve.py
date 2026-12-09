@@ -141,8 +141,8 @@ def enroll(origin: auth.Origin | None) -> int:
     if origin is None:
         sys.exit("dashboard: set HELM_HOSTNAME in .env first; there is no tailnet door to enroll for")
     token = auth.write_enroll_token()
-    print(f"open this on the phone within ten minutes:\n\n  {origin.url}/enroll?token={token}\n")
-    print("the page asks for Face ID and registers the passkey; the link is dead once it has")
+    print(f"open this on the phone or iPad within ten minutes:\n\n  {origin.url}/enroll?token={token}\n")
+    print("the page asks for Face ID or Touch ID and registers the passkey; the link is dead once it has")
     return 0
 
 

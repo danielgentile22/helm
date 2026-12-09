@@ -1,6 +1,7 @@
 import { mount } from "svelte";
 import App from "./App.svelte";
 import Desk from "./desk/Desk.svelte";
+import Enroll from "./ui/Enroll.svelte";
 import { registerWorker } from "./lib/push";
 
 const target = document.getElementById("app");
@@ -41,6 +42,8 @@ if (path === "" && standalone && remembered()) {
   }
   becomeDesk();
   mount(Desk, { target });
+} else if (path === "/enroll") {
+  mount(Enroll, { target });
 } else {
   mount(App, { target });
 }
