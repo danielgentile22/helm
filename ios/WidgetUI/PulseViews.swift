@@ -212,19 +212,23 @@ struct PulseCircularView: View {
     }
 }
 
-/// One entry point for both families, used by the widget and by the screenshot test alike.
+/// One entry point for every family, used by the widget and by the screenshot test alike. Every Home
+/// Screen size draws the small face, scaled up in proportion to the widget's height (`ScaledFace`).
 struct PulseWidgetContent: View {
     var state: PulseState
     var now: Date
     var circular: Bool
+    var size: HelmWidgetSize = .small
 
     var body: some View {
         let face = PulseFace(state, now: now)
         let failing: [String]? = if case .failing(let f, _) = state, !f.isUnjudged { f.names } else { nil }
         if circular {
             PulseCircularView(face: face, failing: failing)
-        } else {
+        } else if size == .small {
             PulseSmallView(face: face, failing: failing)
+        } else {
+            ScaledFace(base: ScaledFace<EmptyView>.small) { PulseSmallView(face: face, failing: failing) }
         }
     }
 }

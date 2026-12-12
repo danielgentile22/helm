@@ -31,26 +31,37 @@ final class MoneyShotTests: XCTestCase {
         }
         let folder = URL(fileURLWithPath: dir, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let sizes: [(String, HelmWidgetSize)] = [("small", .small), ("medium", .medium), ("large", .large),
+                                                 ("xl", .extraLarge), ("wide", .wide)]
         for (name, state, selection) in cases {
-            try write(pair(state, selection, medium: false), to: folder.appendingPathComponent("small-\(name).png"))
-            try write(pair(state, selection, medium: true), to: folder.appendingPathComponent("medium-\(name).png"))
+            for (prefix, size) in sizes {
+                try write(pair(state, selection, size: size), to: folder.appendingPathComponent("\(prefix)-\(name).png"))
+            }
         }
     }
 
     /// Light and dark side by side, at the iPhone Pro Max widget sizes.
-    private func pair(_ state: MoneyState, _ selection: MoneySelection, medium: Bool) -> some View {
+    private func pair(_ state: MoneyState, _ selection: MoneySelection, size: HelmWidgetSize) -> some View {
         HStack(spacing: 24) {
-            one(state, selection, medium: medium).environment(\.colorScheme, .light)
-            one(state, selection, medium: medium).environment(\.colorScheme, .dark)
+            one(state, selection, size: size).environment(\.colorScheme, .light)
+            one(state, selection, size: size).environment(\.colorScheme, .dark)
         }
         .padding(24)
         .background(Color(white: 0.55))
     }
 
-    private func one(_ state: MoneyState, _ selection: MoneySelection, medium: Bool) -> some View {
-        MoneyWidgetContent(state: state, selection: selection, now: now, medium: medium)
+    /// iPhone Pro Max sizes; wide is iPad mini's Extra Large.
+    private func one(_ state: MoneyState, _ selection: MoneySelection, size: HelmWidgetSize) -> some View {
+        let frame: CGSize = switch size {
+        case .small: CGSize(width: 170, height: 170)
+        case .medium: CGSize(width: 364, height: 170)
+        case .large: CGSize(width: 364, height: 382)
+        case .extraLarge: CGSize(width: 364, height: 594)
+        case .wide: CGSize(width: 540, height: 260)
+        }
+        return MoneyWidgetContent(state: state, selection: selection, now: now, size: size)
             .padding(16)
-            .frame(width: medium ? 364 : 170, height: 170)
+            .frame(width: frame.width, height: frame.height)
             .background(PulseInk.background)
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }

@@ -98,6 +98,8 @@ private struct MoneyFooter: View {
 /// Small: the headline figure (one account, or a net), its change, a sparkline and the footer.
 struct MoneySmallView: View {
     var face: MoneyFace
+    /// Drawn bigger on Large and Extra Large, where the sparkline takes the spare height.
+    var fillsHeight = false
 
     var body: some View {
         if let shown = face.shown {
@@ -122,7 +124,7 @@ struct MoneySmallView: View {
                 }
                 Spacer(minLength: 5)
                 MoneySparkline(values: f.history)
-                    .frame(height: 24)
+                    .frame(minHeight: 24, maxHeight: fillsHeight ? .infinity : 24)
                 Spacer(minLength: 5)
                 MoneyFooter(face: face)
             }
@@ -223,6 +225,58 @@ struct MoneyMediumView: View {
     }
 }
 
+/// Large and Extra Large with two or three accounts: a row for each, name and balance over its own
+/// sparkline, designed at 166×175 and drawn twice that (`ScaledFace`).
+struct MoneyRowsView: View {
+    var face: MoneyFace
+    var shown: MoneyShown
+
+    static let base = CGSize(width: 166, height: 175)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MoneyHeader(title: "NET \(MoneyFace.money(shown.total.balance))", trailing: shown.period.key)
+            ForEach(Array(shown.accounts.prefix(MoneySelection.maxAccounts).enumerated()), id: \.offset) { i, f in
+                if i > 0 {
+                    Rectangle().fill(PulseInk.hairline).frame(height: 1)
+                }
+                row(f)
+                    .padding(.vertical, 5)
+                    .frame(maxHeight: .infinity)
+            }
+            MoneyFooter(face: face, size: 7)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    private func row(_ f: MoneyFigure) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(f.name)
+                    .font(PulseFont.smallItalic(13))
+                    .foregroundStyle(PulseInk.foreground)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Spacer(minLength: 4)
+                Text(MoneyFace.money(f.balance))
+                    .font(PulseFont.value(14))
+                    .foregroundStyle(PulseInk.foreground)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .layoutPriority(1)
+            }
+            HStack(spacing: 6) {
+                let mark = [f.mask, f.owed ? "OWED" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                PulseLabel(mark, size: 6.5)
+                Spacer(minLength: 4)
+                if let c = MoneyFace.shortChange(f) { PulseLabel(c, size: 6.5) }
+            }
+            MoneySparkline(values: f.history, lineWidth: 1)
+                .frame(minHeight: 10, maxHeight: .infinity)
+        }
+    }
+}
+
 /// Signed out, waiting and every failure without a last answer: one italic line and the footer.
 struct MoneyMessageView: View {
     var face: MoneyFace
@@ -245,19 +299,30 @@ struct MoneyMessageView: View {
     }
 }
 
-/// One entry point for both families, used by the widget and the screenshot test alike.
+/// One entry point for every size, used by the widget and the screenshot test alike. Large and Extra
+/// Large draw the small face (one figure) or a row per account bigger, in proportion; iPad's wide
+/// Extra Large draws the medium face bigger.
 struct MoneyWidgetContent: View {
     var state: MoneyState
     var selection: MoneySelection
     var now: Date
-    var medium: Bool
+    var size: HelmWidgetSize
 
     var body: some View {
         let face = MoneyFace(state, selection: selection, now: now)
-        if medium {
-            MoneyMediumView(face: face)
-        } else {
+        switch size {
+        case .small:
             MoneySmallView(face: face)
+        case .medium:
+            MoneyMediumView(face: face)
+        case .wide:
+            ScaledFace(base: ScaledFace<EmptyView>.medium) { MoneyMediumView(face: face) }
+        case .large, .extraLarge:
+            if let shown = face.shown, shown.accounts.count >= 2 {
+                ScaledFace(base: MoneyRowsView.base) { MoneyRowsView(face: face, shown: shown) }
+            } else {
+                ScaledFace(base: ScaledFace<EmptyView>.small) { MoneySmallView(face: face, fillsHeight: true) }
+            }
         }
     }
 }

@@ -32,6 +32,7 @@ final class PulseShotTests: XCTestCase {
         for (name, state) in states {
             try write(smallPair(state), to: folder.appendingPathComponent("small-\(name).png"))
             try write(circular(state), to: folder.appendingPathComponent("circular-\(name).png"))
+            try write(large(state), to: folder.appendingPathComponent("large-\(name).png"))
         }
     }
 
@@ -51,6 +52,18 @@ final class PulseShotTests: XCTestCase {
             .frame(width: 170, height: 170)
             .background(PulseInk.background)
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    /// The Large widget, drawing the small face bigger.
+    private func large(_ state: PulseState) -> some View {
+        PulseWidgetContent(state: state, now: now, circular: false, size: .large)
+            .padding(16)
+            .frame(width: 364, height: 382)
+            .background(PulseInk.background)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .environment(\.colorScheme, .dark)
+            .padding(24)
+            .background(Color(white: 0.55))
     }
 
     /// The Lock Screen circle on a dark wallpaper, with the system's translucent disc drawn in.

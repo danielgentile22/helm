@@ -38,7 +38,8 @@ Names are percent-encoded. A card name that is not found just opens Background.
 
 ## The Pulse widget
 
-Long-press the Home Screen, tap Edit, then Add Widget, find Helm and add Helm Pulse (small).
+Long-press the Home Screen, tap Edit, then Add Widget, find Helm and add Helm Pulse (any size: Small, Medium, Large, Extra Large, or the iPad's wide
+Extra Large; the bigger ones draw the small face bigger, in proportion).
 For the Lock Screen, customize the Lock Screen and add the round Helm Pulse.
 
 It is drawn in the Atlas look of the Pidgets widgets: a Didone serif for the state, tracked
@@ -57,14 +58,17 @@ failing routine or service.
 
 ## The Money widget
 
-Long-press the Home Screen, tap Edit, then Add Widget, find Helm and add Helm Money (small or
-medium). It needs no setup: it sends the app token from the same keychain item as Pulse to
+Long-press the Home Screen, tap Edit, then Add Widget, find Helm and add Helm Money (any size:
+Small, Medium, Large, Extra Large, or the iPad's wide Extra Large). It needs no setup: it sends the app token from the same keychain item as Pulse to
 `/api/money` (`docs/money.md`, ADR 0049). Long-press it and choose Edit Widget to pick up to three
 accounts (offered by name and the last four digits) and a period, One week or One month.
 
 - **No accounts chosen**: the net total of every account, assets minus liabilities, as NET.
 - **One account**: its balance as Copilot signs it; a credit card or loan is marked OWED.
 - **Two or three**: the small widget shows their net; the medium one shows a row for each.
+- **Large and Extra Large** draw the small face (one figure) or a row per account (name and
+  balance over its own sparkline) bigger, in proportion (`ScaledFace` in `WidgetUI/WidgetScale.swift`);
+  the iPad's wide Extra Large draws the medium face bigger.
 
 Below the balance in the Didone serif are the change and percent over the period, a sparkline,
 and "AS OF h:mm". When something is off the footer says so: STALE (the last good fetch is over
@@ -242,7 +246,7 @@ These hold for every change; the short version is in the repo's `CLAUDE.md`.
 - **Writes copy the web tabs** (spec in each store): optimistic rows, one serial queue per
   idea, refetch before clearing pending state, the server's `detail` shown verbatim.
 - **The widget kind `HelmPulse` never changes once shipped**: a new kind drops every placed
-  widget. Families: `systemSmall`, `accessoryCircular`. Only a fresh 200 with `ok: true` is
+  widget. Families: every Home Screen size (`HelmWidgetSize.homeFamilies`) and `accessoryCircular`. Only a fresh 200 with `ok: true` is
   green; no answer, a timeout, a 401, any other status or an unreadable body is red; grey
   only before sign-in (and the gallery placeholder, never a green sample). An unreachable
   widget shows the last answer only when it is under an hour old. Green also needs a readable

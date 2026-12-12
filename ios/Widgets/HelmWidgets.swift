@@ -59,7 +59,7 @@ struct PulseWidget: Widget {
         }
         .configurationDisplayName("Helm Pulse")
         .description("Green when every routine and service is healthy, red with what failed.")
-        .supportedFamilies([.systemSmall, .accessoryCircular])
+        .supportedFamilies(HelmWidgetSize.homeFamilies + [.accessoryCircular])
     }
 }
 
@@ -69,7 +69,7 @@ struct PulseWidgetView: View {
 
     var body: some View {
         let circular = family == .accessoryCircular
-        PulseWidgetContent(state: entry.state, now: entry.date, circular: circular)
+        PulseWidgetContent(state: entry.state, now: entry.date, circular: circular, size: HelmWidgetSize(family))
             .containerBackground(for: .widget) {
                 if circular { Color.clear } else { PulseInk.background }
             }

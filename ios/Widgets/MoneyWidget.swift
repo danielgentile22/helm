@@ -50,8 +50,8 @@ struct MoneyWidget: Widget {
             MoneyWidgetView(entry: entry)
         }
         .configurationDisplayName("Helm Money")
-        .description("Your balances from Copilot Money, through helm. Choose up to three accounts, or none for the net total.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .description("Your balances from Copilot Money, through helm. Choose up to three accounts, or none for the net total. Bigger sizes draw it bigger.")
+        .supportedFamilies(HelmWidgetSize.homeFamilies)
     }
 }
 
@@ -60,7 +60,7 @@ struct MoneyWidgetView: View {
     var entry: MoneyEntry
 
     var body: some View {
-        MoneyWidgetContent(state: entry.state, selection: entry.selection, now: entry.date, medium: family == .systemMedium)
+        MoneyWidgetContent(state: entry.state, selection: entry.selection, now: entry.date, size: HelmWidgetSize(family))
             .containerBackground(for: .widget) { PulseInk.background }
             // A widget tap always launches Helm, whatever the URL; Helm forwards helm://copilot to
             // Copilot. Never Button(intent: OpenURLIntent(...)) (ios/README.md).
