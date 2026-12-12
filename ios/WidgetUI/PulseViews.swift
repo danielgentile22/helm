@@ -131,12 +131,20 @@ struct PulseSmallView: View {
     /// Large and Extra Large: the serif body sized for the 190-point base, labels unchanged.
     private static let tallSet = Metrics(headerGap: 8, space: 6, count: 72, word: 28, names: 17, headline: 30, ok: 42,
                                          detail: 15.5, footer: 7.5, nameLines: 4, showDetail: true)
+    /// Large and Extra Large when the tall set doesn't fit (three or more names on iPad's Large).
+    private static let tallCompact = Metrics(headerGap: 8, space: 6, count: 46, word: 20, names: 14, headline: 26, ok: 36,
+                                             detail: 13, footer: 7.5, nameLines: 3, showDetail: true)
     private static let compact = Metrics(headerGap: 6, space: 3, count: 34, word: 15, names: 12, headline: 16, ok: 24,
                                          detail: 11, footer: 7, nameLines: 1, showDetail: false)
 
     var body: some View {
         if tall {
-            layout(Self.tallSet)
+            // Many failing names make the body taller than the widget: step down until it fits.
+            ViewThatFits(in: .vertical) {
+                layout(Self.tallSet)
+                layout(Self.tallCompact)
+                layout(Self.regular)
+            }
         } else {
             ViewThatFits(in: .vertical) {
                 layout(Self.regular)
@@ -151,7 +159,7 @@ struct PulseSmallView: View {
             if tall {
                 // Body and footer together, centred in the room under the header.
                 Spacer(minLength: 10)
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: m.count > 60 ? 14 : 8) {
                     content(m)
                     footer(m)
                 }
@@ -216,7 +224,7 @@ struct PulseSmallView: View {
             }
             if tall {
                 VStack(alignment: .leading, spacing: 3) {
-                    ForEach(Array(listed(names, lines: 4).enumerated()), id: \.offset) { _, name in
+                    ForEach(Array(listed(names, lines: m.nameLines).enumerated()), id: \.offset) { _, name in
                         Text(name)
                             .font(PulseFont.value(m.names))
                             .foregroundStyle(PulseInk.foreground)

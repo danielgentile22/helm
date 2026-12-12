@@ -40,9 +40,15 @@ final class AllSizesShotTests: XCTestCase {
         ]
         let failing = PulseFailing(names: ["backup", "capture"], detail: "failed: volume absent",
                                    since: now.addingTimeInterval(-40 * 60), routineNames: ["backup", "capture"])
+        func failingNames(_ names: [String]) -> PulseState {
+            .failing(PulseFailing(names: names, detail: "failed", since: now.addingTimeInterval(-2 * 86400), routineNames: names),
+                     receivedAt: now.addingTimeInterval(-60))
+        }
         let pulse: [(String, PulseState)] = [
             ("green", .healthy(receivedAt: now.addingTimeInterval(-3 * 60))),
             ("red", .failing(failing, receivedAt: now.addingTimeInterval(-60))),
+            ("red-three", failingNames(["crash-watch", "keel-ci", "doctor"])),
+            ("red-five", failingNames(["crash-watch", "keel-ci", "doctor", "backup", "capture"])),
         ]
         let sizes: [(String, HelmWidgetSize)] = [("small", .small), ("medium", .medium), ("large", .large),
                                                  ("extraLarge", .extraLarge), ("extraLargeWide", .wide)]
@@ -54,12 +60,12 @@ final class AllSizesShotTests: XCTestCase {
                     let device = pad ? "ipad" : "iphone"
                     for (name, selection) in money {
                         try write(mat(MoneyWidgetContent(state: .answered(fresh), selection: selection, now: now, size: size),
-                                      frame: frame, scheme: scheme),
+                                      frame: frame, scheme: scheme, pad: pad),
                                   to: folder.appendingPathComponent("\(device)-money-\(name)-\(tail).png"))
                     }
                     for (name, state) in pulse {
                         try write(mat(PulseWidgetContent(state: state, now: now, circular: false, size: size),
-                                      frame: frame, scheme: scheme),
+                                      frame: frame, scheme: scheme, pad: pad),
                                   to: folder.appendingPathComponent("\(device)-pulse-\(name)-\(tail).png"))
                     }
                 }
@@ -67,10 +73,11 @@ final class AllSizesShotTests: XCTestCase {
         }
     }
 
-    /// One widget with the system's 16-point content margins, on a mid-gray mat.
-    private func mat(_ content: some View, frame: CGSize, scheme: ColorScheme) -> some View {
+    /// One widget with the system's content margins (16 points on iPhone, about 12 on an iPad
+    /// mini, measured from a device screenshot), on a mid-gray mat.
+    private func mat(_ content: some View, frame: CGSize, scheme: ColorScheme, pad: Bool) -> some View {
         content
-            .padding(16)
+            .padding(pad ? 12 : 16)
             .frame(width: frame.width, height: frame.height)
             .background(PulseInk.background)
             .clipShape(RoundedRectangle(cornerRadius: frame.width < 150 ? 18 : 24, style: .continuous))
