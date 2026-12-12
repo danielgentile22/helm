@@ -21,7 +21,8 @@ enum HelmWidgetSize: Sendable {
 
 /// Draws a face designed for a smaller widget bigger, in proportion: the content is laid out at
 /// `base` (its design size, inside the margins) stretched to the widget's shape, then scaled up to
-/// fill. A Large widget showing the small face reads at about 2.4 times the size.
+/// fill. Faces drawn this way are designed near 200 points, so a Large widget reads at about 1.7
+/// times; scaling the 138-point small face to 2.4 times made the mono labels shout.
 struct ScaledFace<Content: View>: View {
     var base: CGSize
     @ViewBuilder var content: Content

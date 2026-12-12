@@ -39,7 +39,10 @@ Names are percent-encoded. A card name that is not found just opens Background.
 ## The Pulse widget
 
 Long-press the Home Screen, tap Edit, then Add Widget, find Helm and add Helm Pulse (any size: Small, Medium, Large, Extra Large, or the iPad's wide
-Extra Large; the bigger ones draw the small face bigger, in proportion).
+Extra Large). Medium has its own two-column face (the state on the left, the failing names and
+the time on the right), drawn bigger for the iPad's wide size; Large and Extra Large draw the
+small face about 1.75 times, in bigger serif type, with the names one per line. iPad's Small
+takes a compact version so the failing state fits.
 For the Lock Screen, customize the Lock Screen and add the round Helm Pulse.
 
 It is drawn in the Atlas look of the Pidgets widgets: a Didone serif for the state, tracked
@@ -66,9 +69,12 @@ accounts (offered by name and the last four digits) and a period, One week or On
 - **No accounts chosen**: the net total of every account, assets minus liabilities, as NET.
 - **One account**: its balance as Copilot signs it; a credit card or loan is marked OWED.
 - **Two or three**: the small widget shows their net; the medium one shows a row for each.
-- **Large and Extra Large** draw the small face (one figure) or a row per account (name and
-  balance over its own sparkline) bigger, in proportion (`ScaledFace` in `WidgetUI/WidgetScale.swift`);
-  the iPad's wide Extra Large draws the medium face bigger.
+- **Large and Extra Large** draw the small face (one figure, its sparkline resting on the
+  footer) or a row per account (name and balance over its own sparkline) about 1.7 times
+  (`ScaledFace` in `WidgetUI/WidgetScale.swift`), so labels stay near Pidgets' sizes; the iPad's
+  wide Extra Large draws the medium face bigger.
+- **iPad's Small and Medium** are smaller than the iPhone's: headers fall back to shorter titles
+  instead of truncating, and Medium's rows go to one line (name, OWED, sparkline, balance).
 
 Below the balance in the Didone serif are the change and percent over the period, a sparkline,
 and "AS OF h:mm". When something is off the footer says so: STALE (the last good fetch is over
@@ -142,7 +148,9 @@ alert test needs `ci:keel#7` seeded in the state folder with `runner/alerts.py` 
 Screenshots, against a loopback demo server with a dummy token (the real token is never
 loaded): `HELM_DEBUG_URL=http://127.0.0.1:8771 scripts/sim-shot.sh out.png -tab background`.
 `OPEN_URL=helm://routine/<name>` opens a link after launch. Widget shots from the real views:
-add `TEST_RUNNER_PULSE_SHOTS=<folder>` to the test command (`PulseShotTests`, fictional names).
+add `TEST_RUNNER_PULSE_SHOTS=<folder>` to the test command (`PulseShotTests`, fictional names), or
+`TEST_RUNNER_ALL_SHOTS=<folder>` with `-only-testing:HelmTests/AllSizesShotTests` for Money and
+Pulse at every size on iPhone and iPad canvases, dark and light.
 Icon: `swift scripts/make-icon.swift App/Assets.xcassets/AppIcon.appiconset` writes the
 default icon and its Dark (the amber H on a transparent background) and Tinted (the H in
 grayscale on a transparent background, which iOS tints) Home Screen variants.
