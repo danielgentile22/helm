@@ -30,9 +30,9 @@ MODE=()
 model=$(python3 -c "import json;d=json.load(open('$ENGINE/models.json'));print(d['routines']['$NAME']['model'])")
 effort=$(python3 -c "import json;d=json.load(open('$ENGINE/models.json'));print(d['routines']['$NAME']['effort'])")
 
-# Past the review's own budgets (four gathered commands of up to 10 minutes each, then 45 minutes of
+# Past the review's own budgets (five gathered commands of up to 10 minutes each, then 45 minutes of
 # Claude), so the script times out first and stops its Claude session itself.
-out=$(perl -e 'alarm 5700; exec @ARGV' python3 "$PROJECT/scripts/review/cycle_review.py" ${MODE[@]+"${MODE[@]}"} \
+out=$(perl -e 'alarm 6300; exec @ARGV' python3 "$PROJECT/scripts/review/cycle_review.py" ${MODE[@]+"${MODE[@]}"} \
 	--model "$model" --effort "$effort" 2>&1)
 rc=$?
 
