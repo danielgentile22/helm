@@ -11,8 +11,9 @@
 # It runs daily at 21:00 and on End shift (the doorbook-sync service kickstarts it), and almost
 # every run is a skip without a Claude call: a cycle is due once, on the 21st, and a cycle
 # already reviewed is never reviewed again unless run by hand with --cycle. launchd runs a
-# missed job on wake, so a Mac asleep on the 21st reviews it the next morning. A bad answer
-# fails the run, which alerts, and any earlier report stays.
+# missed job on wake, so a Mac asleep on the 21st reviews it the next morning (one that was
+# off, at the next 21:00 or End shift). A bad answer fails the run, which alerts, and any
+# earlier report stays. A failure never starts a fix session (`fix: false` in models.json).
 
 set -u
 ENGINE="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -29,7 +30,9 @@ MODE=()
 model=$(python3 -c "import json;d=json.load(open('$ENGINE/models.json'));print(d['routines']['$NAME']['model'])")
 effort=$(python3 -c "import json;d=json.load(open('$ENGINE/models.json'));print(d['routines']['$NAME']['effort'])")
 
-out=$(perl -e 'alarm 3300; exec @ARGV' python3 "$PROJECT/scripts/review/cycle_review.py" ${MODE[@]+"${MODE[@]}"} \
+# Past the review's own budgets (four gathered commands of up to 10 minutes each, then 45 minutes of
+# Claude), so the script times out first and stops its Claude session itself.
+out=$(perl -e 'alarm 5700; exec @ARGV' python3 "$PROJECT/scripts/review/cycle_review.py" ${MODE[@]+"${MODE[@]}"} \
 	--model "$model" --effort "$effort" 2>&1)
 rc=$?
 

@@ -115,6 +115,18 @@ class StartTest(TriageTest):
         self.run_once()
         self.assertEqual([r.key for r in self.start.requests], ["routine:integrity-check"])
 
+    def test_a_routine_marked_fix_false_alerts_but_never_starts_a_session(self) -> None:
+        """A routine that may only read (the doorbook reviews) must never lead to a session that edits."""
+        registry = {**DETAILED, "routines": {**DETAILED["routines"],
+                                             "backup": {**DETAILED["routines"]["backup"], "fix": False}}}
+        with mock.patch.object(self, "world", lambda: alerts.World(registry, self.jobs, self.state, self.vault, self.now,
+                                                                   lambda: self.up)):
+            self.fail_backup()
+            self.run_once()
+            self.assertIn("routine:backup", self.shown())
+            self.assertEqual(self.start.requests, [])
+            self.assertEqual(self.ledger(), {})
+
     def test_quiet_routines_and_down_services_start_sessions(self) -> None:
         self.status("capture", {"result": "pass", "last_run": alerts.stamp(self.now - timedelta(hours=2))})
         self.up = False

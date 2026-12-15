@@ -10,7 +10,8 @@
 #
 # A problem is a finding about the phone, not a failure of this routine: the status says
 # `flagged` with a fingerprint over the day's problems, so the alert pushes once per set of
-# problems and starts no fix session; only a broken run says `fail`. End shift on the phone
+# problems and starts no fix session; only a broken run says `fail`, and even that starts
+# none (`fix: false` in models.json). End shift on the phone
 # starts it at once (the doorbook-sync service kickstarts it); otherwise it runs at 21:00, and
 # launchd runs a missed job on wake. A day off checks nothing.
 

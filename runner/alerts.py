@@ -22,7 +22,8 @@ it was, so one broken source cannot close or open anything it did not see. An op
 that is not dismissed and has never been pushed is pushed once; the due ideas of one
 evaluation share one notification. A push that fails is logged and tried again next time.
 Last, a failing job's alert starts a Claude session that fixes it, if turned on (ADR 0041). A
-flagged routine's does not: it ran cleanly and found something only the owner can act on.
+flagged routine's does not: it ran cleanly and found something only the owner can act on. Nor
+does a routine whose models.json entry says `"fix": false`.
 
 No idea text reaches an alert: an idea's key is a hash of its id and its title is fixed.
 """
@@ -426,6 +427,17 @@ def flagged(w: World, key: str) -> bool:
     return isinstance(raw, str) and raw.strip().lower() == "flagged"
 
 
+def no_fix(w: World, key: str) -> bool:
+    """A `routine:` or `quiet:` alert for a routine whose models.json entry says `"fix": false`: one whose runs must never
+    lead to a session that edits code or opens a thread (the doorbook reviews, which may only read). It still alerts and
+    pushes."""
+    prefix, _, name = key.partition(":")
+    if prefix not in ("routine", "quiet"):
+        return False
+    entry = (w.registry.get("routines") or {}).get(name)
+    return isinstance(entry, dict) and entry.get("fix") is False
+
+
 def start_pending(w: World, start: triage.Start) -> list[str]:
     """Give every failing job's alert a fix session (ADR 0041): reattach today's session for
     its key, or start one under the daily cap. Like a push, a start happens outside the files
@@ -436,7 +448,7 @@ def start_pending(w: World, start: triage.Start) -> list[str]:
         alerts = load_all()
     day = triage.ledger_dir(w.now)
     # A flagged routine worked and found something about the machine: nothing to fix in it.
-    candidates = [a for a in alerts.values() if not flagged(w, a.key)]
+    candidates = [a for a in alerts.values() if not flagged(w, a.key) and not no_fix(w, a.key)]
     decided = triage.plan(candidates, triage.read_ledger(day), w.now)
     if decided.capped:
         sys.stderr.write(f"triage: {triage.DAILY_CAP} fix sessions a day is the cap, "

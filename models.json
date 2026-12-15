@@ -106,29 +106,32 @@
     },
     "doorbook-health": {
       "project": "doorbook",
+      "fix": false,
       "does": "Checks each work evening that the Doorbook phone app's day reached this Mac whole: its knocks, its usage trail and its day plan, and that there were no crashes, kills or failed sends. A healthy day writes nothing; a day that broke gets one short note from Claude in ~/.helm/doorbook/reports/alerts/ and one push.",
       "model": "sonnet",
       "effort": "medium",
       "schedule": "daily 21:00",
-      "why": "Whether the day arrived is plain code over the log, the trail and the plan file, so a normal night costs nothing. Only a flagged day asks Claude, to read the problem lines, the redacted crash report and the app's code into a cause and a next step: a short diagnosis like the crash watch's, which Sonnet at medium does well, and it runs rarely. End shift starts it at once (the doorbook-sync service kickstarts it); 21:00 catches a forgotten End shift, and a day off checks nothing. Owned by the doorbook project (scripts/review/health.py).",
+      "why": "Whether the day arrived is plain code over the log, the trail and the plan file, so a normal night costs nothing. Only a flagged day asks Claude, to read the problem lines, the redacted crash report and the app's code into a cause and a next step: a short diagnosis like the crash watch's, which Sonnet at medium does well, and it runs rarely. End shift starts it at once (the doorbook-sync service kickstarts it); 21:00 catches a forgotten End shift, and a day off checks nothing. Owned by the doorbook project (scripts/review/health.py); `fix: false`, since a run that may only read must never lead to a fix session that edits code or opens a thread.",
       "writes": "nothing on a healthy day but ~/.helm/status/doorbook-health.json; a flagged day also writes ~/.helm/doorbook/reports/alerts/<day>.md and ~/.helm/doorbook/health.json"
     },
     "doorbook-cycle-review": {
       "project": "doorbook",
+      "fix": false,
       "does": "Once per commission cycle (the 22nd through the 21st), on its last evening, reviews whether the Doorbook app's rules worked: conversations first, the rules, the path, last cycle's changes, the season, the open hypotheses, a machine learning recheck and the app, with at most three proposed rule changes. One report per cycle in ~/.helm/doorbook/reports/cycles/, and one push when it is ready.",
       "model": "fable",
       "effort": "high",
       "schedule": "daily 21:00",
-      "why": "Judging a month of a sales log against hand-written rules, finding new patterns and proposing at most three changes the owner will live with for a whole cycle is the heaviest judgment any routine makes, and it runs once a month, so it takes the strongest model at the policy's top effort. The session can read and never change: an allowlist of count-only scripts, the repo's docs and the saved reports. It runs daily at 21:00 and on End shift, and every run but the cycle's last evening is a skip without a Claude call. Owned by the doorbook project (scripts/review/cycle_review.py).",
+      "why": "Judging a month of a sales log against hand-written rules, finding new patterns and proposing at most three changes the owner will live with for a whole cycle is the heaviest judgment any routine makes, and it runs once a month, so it takes the strongest model at the policy's top effort. The session can read and never change: an allowlist of count-only scripts, the repo's docs and the saved reports. It runs daily at 21:00 and on End shift, and every run but the cycle's last evening is a skip without a Claude call. Owned by the doorbook project (scripts/review/cycle_review.py); `fix: false`, since a run that may only read must never lead to a fix session that edits code or opens a thread.",
       "writes": "~/.helm/doorbook/reports/cycles/<YYYY-MM>-<month>-cycle.md once a cycle, and ~/.helm/status/doorbook-cycle-review.json"
     },
     "doorbook-year-review": {
       "project": "doorbook",
+      "fix": false,
       "does": "Once a year, after the December cycle's review, reads the year's cycle reports, the rules ledger, the hypotheses and the full log, and asks which rule changes held up, what the seasons did, and whether the cycle reviews find real things or repeat themselves. One report in ~/.helm/doorbook/reports/years/, and one push.",
       "model": "fable",
       "effort": "high",
       "schedule": "daily 21:30",
-      "why": "A year of reports and rule changes judged against the full log, including whether the review process itself is honest, is the same kind of judgment as the cycle review at a larger scale, and it runs once a year. The same read-only session. Daily at 21:30, after the cycle review's 21:00, and every run but the one after a December cycle's report is a skip without a Claude call. Owned by the doorbook project (scripts/review/cycle_review.py --year).",
+      "why": "A year of reports and rule changes judged against the full log, including whether the review process itself is honest, is the same kind of judgment as the cycle review at a larger scale, and it runs once a year. The same read-only session. Daily at 21:30, after the cycle review's 21:00, and every run but the one after a December cycle's report is a skip without a Claude call. Owned by the doorbook project (scripts/review/cycle_review.py --year); `fix: false`, since a run that may only read must never lead to a fix session that edits code or opens a thread.",
       "writes": "~/.helm/doorbook/reports/years/<YYYY>.md once a year, and ~/.helm/status/doorbook-year-review.json"
     },
     "crash-watch": {
