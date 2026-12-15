@@ -182,7 +182,7 @@ class BackgroundTabTest(TabTest):
         status, body = get("/api/background")
         self.assertEqual(status, 200)
         self.assertEqual([r["name"] for r in body["routines"]],
-                         ["integrity-check", "capture", "money", "doorbook-listings", "doorbook-market", "doorbook-debrief", "crash-watch", "backup", "ci-health",
+                         ["integrity-check", "capture", "money", "doorbook-listings", "doorbook-market", "doorbook-debrief", "doorbook-health", "doorbook-cycle-review", "doorbook-year-review", "crash-watch", "backup", "ci-health",
                           "service-health", "doctor", "branch-hygiene"])
 
         capture = self.routine(body, "capture")
