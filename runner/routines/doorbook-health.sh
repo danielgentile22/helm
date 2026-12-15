@@ -27,7 +27,9 @@ PROJECT="${DOORBOOK_ROOT:-$HOME/Projects/doorbook}"
 model=$(python3 -c "import json;d=json.load(open('$ENGINE/models.json'));print(d['routines']['doorbook-health']['model'])")
 effort=$(python3 -c "import json;d=json.load(open('$ENGINE/models.json'));print(d['routines']['doorbook-health']['effort'])")
 
-out=$(perl -e 'alarm 1200; exec @ARGV' python3 "$PROJECT/scripts/review/health.py" \
+# Past the check's own budgets (a crash report of up to 10 minutes, then 8 of Claude), so the script
+# times out first and stops its Claude session itself.
+out=$(perl -e 'alarm 1500; exec @ARGV' python3 "$PROJECT/scripts/review/health.py" \
 	--model "$model" --effort "$effort" 2>&1)
 rc=$?
 
