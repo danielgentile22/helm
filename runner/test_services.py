@@ -262,10 +262,11 @@ class FakeMachine:
         self.serve: dict | None = {"Web": {}}
         self.answers: dict[str, tuple] = {}
         self.ages: dict[int, int] = {}
+        self.booted: datetime | None = None
         self.machine = services.Machine(agents=agents, home=home, run=self.run, jobs=lambda: self.jobs,
                                         reach=lambda h: self.answers.get(h.url, (True, 200, 2, None)),
                                         serve_status=lambda: self.serve, age=lambda pid: self.ages.get(pid, 86400),
-                                        sleep=lambda s: None)
+                                        boot=lambda: self.booted, sleep=lambda s: None)
 
     def run(self, argv: list[str]) -> tuple[int, str]:
         self.calls.append(argv)
@@ -427,6 +428,28 @@ class ProbeTest(Folder):
         records, history, _ = self.probe(history, NOW + timedelta(minutes=95))
         self.assertEqual(records["keel"]["restarts_1h"], 0)
         self.assertEqual(len(history["keel"]), 1)
+
+    def test_a_reboot_is_not_a_restart(self) -> None:
+        others = {"com.helm.keel-check": services.LaunchdJob(None, 0), "com.helm.keel-relay": services.LaunchdJob(None, 0)}
+        self.fake.serve = None
+        history: dict = {}
+        # Three boots in twenty minutes: each starts keel again with a new pid.
+        for minute, pid in ((0, 10), (10, 11), (20, 12)):
+            self.fake.booted = NOW + timedelta(minutes=minute - 1)
+            self.fake.jobs = {"com.helm.keel": services.LaunchdJob(pid, 0), **others}
+            records, history, lines = self.probe(history, NOW + timedelta(minutes=minute))
+        self.assertEqual((records["keel"]["restarts_1h"], lines), (0, []))
+        self.assertEqual(history["keel"], [[services.stamp(NOW + timedelta(minutes=20)), 12]])
+        # A crash after the last boot still counts.
+        for minute, pid in ((25, 13), (30, 14), (35, 15)):
+            self.fake.jobs = {"com.helm.keel": services.LaunchdJob(pid, -15), **others}
+            records, history, lines = self.probe(history, NOW + timedelta(minutes=minute))
+        self.assertEqual(records["keel"]["restarts_1h"], 3)
+
+    def test_the_boot_time_is_read_from_sysctl(self) -> None:
+        out = "{ sec = 1797558513, usec = 472808 } Thu Dec 17 20:48:33 2026"
+        with mock.patch.object(services, "run_command", lambda argv: (0, out)):
+            self.assertEqual(services.boot_time(), datetime.fromtimestamp(1797558513, timezone.utc))
 
     def test_the_routine_writes_its_status_and_fails_only_on_a_broken_catalog(self) -> None:
         code, _ = services.record_probe(self.found, self.fake.machine, self.state, NOW)

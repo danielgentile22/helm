@@ -514,6 +514,7 @@ class Machine:
     reach: Callable[[Health], tuple[bool, int | None, int | None, str | None]] = None  # type: ignore[assignment]
     serve_status: Callable[[], dict | None] = None  # type: ignore[assignment]
     age: Callable[[int], int | None] = None  # type: ignore[assignment]
+    boot: Callable[[], datetime | None] = None  # type: ignore[assignment]
     sleep: Callable[[float], None] = time.sleep
 
     def __post_init__(self) -> None:
@@ -522,6 +523,7 @@ class Machine:
         self.reach = self.reach or reach
         self.serve_status = self.serve_status or tailscale_serve_status
         self.age = self.age or process_age
+        self.boot = self.boot or boot_time
 
 
 def run_command(argv: list[str]) -> tuple[int, str]:
@@ -558,6 +560,21 @@ def process_age(pid: int) -> int | None:
         return None
     days, hours, minutes, seconds = (int(g or 0) for g in m.groups())
     return ((days * 24 + hours) * 60 + minutes) * 60 + seconds
+
+
+def boot_time() -> datetime | None:
+    """When this machine last started: `sysctl kern.boottime` on macOS, `btime` in
+    /proc/stat on Linux, None when neither answers."""
+    code, out = run_command(["sysctl", "-n", "kern.boottime"])
+    if code == 0 and (m := re.search(r"sec = (\d+)", out)):
+        return datetime.fromtimestamp(int(m.group(1)), timezone.utc)
+    try:
+        for line in Path("/proc/stat").read_text().splitlines():
+            if line.startswith("btime "):
+                return datetime.fromtimestamp(int(line.split()[1]), timezone.utc)
+    except (OSError, ValueError):
+        pass
+    return None
 
 
 def reach(h: Health) -> tuple[bool, int | None, int | None, str | None]:
@@ -698,13 +715,17 @@ def stamp(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def restarts(history: dict, name: str, pid: int | None, now: datetime) -> tuple[list, int]:
+def restarts(history: dict, name: str, pid: int | None, now: datetime,
+             boot: datetime | None = None) -> tuple[list, int]:
     """The pids seen for one service in the last hour, oldest first, with this probe's added
     when it differs, and how many times the pid changed in that hour. A process launchd
     restarts after a crash comes back with a new pid, which is the only trace a quick
-    restart leaves."""
+    restart leaves. Pids seen before the machine last booted are dropped: every service
+    starts again with a new pid after a reboot, which is not a crash."""
     cutoff = now - HISTORY
     seen = [e for e in history.get(name) or [] if isinstance(e, list) and len(e) == 2]
+    if boot is not None:
+        seen = [e for e in seen if datetime.fromisoformat(e[0].replace("Z", "+00:00")) >= boot]
     if pid is not None and (not seen or seen[-1][1] != pid):
         seen.append([stamp(now), pid])
     recent = [e for e in seen if datetime.fromisoformat(e[0].replace("Z", "+00:00")) >= cutoff]
@@ -714,12 +735,13 @@ def restarts(history: dict, name: str, pid: int | None, now: datetime) -> tuple[
     return kept, max(0, len(kept) - 1) if older else max(0, len(recent) - 1)
 
 
-def probe_one(s: Service, jobs: dict, m: Machine, serve: dict | None, history: dict, now: datetime) -> tuple[dict, list]:
+def probe_one(s: Service, jobs: dict, m: Machine, serve: dict | None, history: dict, now: datetime,
+              boot: datetime | None = None) -> tuple[dict, list]:
     """One service's record for service-health.json and its new pid history."""
     jd = jobs.get(s.label)
     pid = getattr(jd, "pid", None)
     last_exit = getattr(jd, "last_exit", None)
-    kept, changes = restarts(history, s.name, pid, now)
+    kept, changes = restarts(history, s.name, pid, now, boot)
     health = None
     if s.health is not None and (s.kind != "keep-alive" or pid is not None):
         ok, status, ms, error = m.reach(s.health)
@@ -769,9 +791,10 @@ def probe(found: Catalog, m: Machine, history: dict, now: datetime) -> tuple[dic
     errors first)."""
     jobs = m.jobs()
     serve = m.serve_status() if any(s.tailscale for s in found.services) else None
+    boot = m.boot()
     records, kept = {}, {}
     for s in found.services:
-        records[s.name], kept[s.name] = probe_one(s, jobs, m, serve, history, now)
+        records[s.name], kept[s.name] = probe_one(s, jobs, m, serve, history, now, boot)
     lines = list(found.errors) + [p for n, r in records.items() if (p := problem_of(n, r))]
     return records, kept, lines
 
